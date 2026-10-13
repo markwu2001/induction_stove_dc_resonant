@@ -1,0 +1,19 @@
+# Third-party reference material downloaded from st.com (PDFs, text extracts, renders).
+# Re-download with the URLs listed in fw/dev_B-G431B-ESC1/README.md.
+docs/reference/
+
+# Firmware build output and flash dumps (fw.py backup)
+fw/dev_B-G431B-ESC1/build/
+fw/**/*.bin
+
+# Measurement output of host/scripts (data/ under the directory they run from)
+data/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/

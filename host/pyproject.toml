@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "esc_tank"
+version = "0.1.0"
+description = "Host library, CLI and measurement scripts for the B-G431B-ESC1 resonant-tank firmware"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "pyserial>=3.5",
+    "numpy",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+scope = ["pyvisa"]
+test = ["pytest"]
+all = ["matplotlib", "pyvisa", "pytest"]
+
+[project.scripts]
+esc-tank = "esc_tank.cli:main"
+
+[tool.setuptools]
+packages = ["esc_tank"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["scripts/hw_selftest.py"]  # standalone firmware self-test, not part of the library
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "PIE", "RUF", "BLE"]
+ignore = [
+    "SIM105",  # contextlib.suppress is not clearer than try/except/pass here
+    "B905",  # zip() without strict=: the zipped sequences have equal length by construction
+    "C408",  # dict(key=value) reads better for parameter presets
+    "RUF001", "RUF002", "RUF003",  # unicode (Ohm sign, x) in strings/comments is intended
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]  # sys.path tweak before the esc_tank imports
+"tests/*.py" = ["BLE001"]
+"esc_tank/mock.py" = ["E501"]  # the parameter table mirrors params.c one entry per line
+
+[tool.ruff.lint.isort]
+known-first-party = ["esc_tank"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["esc_tank"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = ["serial", "serial.*", "pyvisa", "pyvisa.*"]
+ignore_missing_imports = true
