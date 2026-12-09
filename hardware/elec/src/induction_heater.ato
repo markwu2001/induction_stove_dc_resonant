@@ -1,0 +1,227 @@
+#pragma experiment("TRAITS")
+#pragma experiment("INSTANCE_TRAITS")
+"""GaN full-bridge series-LC induction heater platform, v1 (top level).
+
+Signal chain (design-review section 5.1, direct drive):
+
+  battery -> XT90 / M5 bolts -> fuse -> 2 mOhm shunt (INA241) -> HV bus (39-84 V)
+  HV bus -> leg A, leg B (2x EPC2305 + STDRIVEG600 each)
+  leg A sw -> Hall A -> CT 1:100 -> C_res 0.44 uF -> coil stud 1
+  coil stud 2 -> Hall B -> leg B sw
+
+All sensing goes to the MCU module through McuIfAnalog; all control through
+McuIfDigital. Asserts in the modules are checked with tools/ato_build_checked.py.
+"""
+
+import Electrical
+import ElectricPower
+import ElectricLogic
+import has_net_name_suggestion
+
+from "interfaces.ato" import McuIfAnalog
+from "interfaces.ato" import McuIfDigital
+from "connectors.ato" import PowerInput
+from "connectors.ato" import MountingHoles
+from "power_bridge.ato" import FullBridge
+from "resonant_tank.ato" import ResonantTank
+from "resonant_tank.ato" import CapBankC0G
+from "current_sense.ato" import HallCurrentSensorACS37030
+from "current_sense.ato" import CurrentTransformerSense
+from "current_sense.ato" import ShuntCurrentSenseINA241
+from "voltage_sense.ato" import CompensatedDivider
+from "voltage_sense.ato" import BusDivider
+from "voltage_sense.ato" import DiffDividerAmp
+from "temp_sense.ato" import TempSense
+from "protection.ato" import FaultLatch
+from "aux_power.ato" import AuxPower
+from "fan_driver.ato" import FanDriver
+from "mcu.ato" import McuStm32g474
+
+
+module InductionHeater:
+    # ---------------- rails ----------------
+    hv = new ElectricPower
+    hv.voltage = 39V to 84V          # 13s empty .. 20s full Li-ion
+
+    input = new PowerInput
+    aux = new AuxPower
+    holes = new MountingHoles
+    aux.hv ~ hv
+
+    # input: fuse -> shunt -> bus
+    i_in = new ShuntCurrentSenseINA241
+    input.bat_fused ~ i_in.ip_in
+    i_in.ip_out ~ hv.hv
+    input.gnd ~ hv.lv
+
+    # ---------------- power stage ----------------
+    bridge = new FullBridge
+    bridge.hv ~ hv
+    bridge.gate_vdd ~ aux.p5v2
+
+    # ---------------- tank path ----------------
+    hall_a = new HallCurrentSensorACS37030
+    hall_b = new HallCurrentSensorACS37030
+    ct = new CurrentTransformerSense
+    tank = new ResonantTank
+
+    bridge.out.a ~ hall_a.ip_in
+    hall_a.ip_out ~ ct.ip_in
+    ct.ip_out ~ tank.port.a
+    tank.port.b ~ hall_b.ip_out
+    hall_b.ip_in ~ bridge.out.b
+
+    # ---------------- voltage sensing ----------------
+    vs_sw_a = new CompensatedDivider
+    vs_sw_b = new CompensatedDivider
+    vs_bus = new BusDivider
+    vs_cap = new DiffDividerAmp
+    vs_coil = new DiffDividerAmp
+
+    vs_sw_a.hi ~ bridge.out.a
+    vs_sw_a.lo ~ hv.lv
+    vs_sw_b.hi ~ bridge.out.b
+    vs_sw_b.lo ~ hv.lv
+    vs_bus.hi ~ hv.hv
+    vs_bus.lo ~ hv.lv
+    vs_cap.hi ~ tank.cap_hi
+    vs_cap.lo ~ tank.cap_lo
+    vs_coil.hi ~ tank.cap_lo
+    vs_coil.lo ~ tank.coil_lo
+
+    # CT secondary biased from the v_cap amp's buffered 1.65 V mid reference
+    ct.bias ~ vs_cap.vmid
+
+    # ---------------- temperatures, fans ----------------
+    temps = new TempSense
+    fans = new FanDriver
+    fans.p12v ~ aux.p12v
+    fans.logic ~ aux.p3v3
+
+    # ---------------- MCU + protection ----------------
+    mcu = new McuStm32g474
+    prot = new FaultLatch
+    mcu.power_3v3 ~ aux.p3v3
+    mcu.power_3v3a ~ aux.p3v3a
+    prot.power ~ aux.p3v3
+
+    # analog supplies of the sensors = MCU analog reference rail
+    hall_a.power ~ aux.p3v3a
+    hall_b.power ~ aux.p3v3a
+    ct.power ~ aux.p3v3a
+    i_in.power ~ aux.p3v3a
+    vs_sw_a.power ~ aux.p3v3a
+    vs_sw_b.power ~ aux.p3v3a
+    vs_bus.power ~ aux.p3v3a
+    vs_cap.power ~ aux.p3v3a
+    vs_coil.power ~ aux.p3v3a
+    temps.power ~ aux.p3v3a
+
+    # MCU-IF analog
+    mcu.ana.i_leg_a ~ hall_a.out
+    mcu.ana.i_leg_b ~ hall_b.out
+    mcu.ana.i_tank ~ ct.out
+    mcu.ana.v_sw_a ~ vs_sw_a.out
+    mcu.ana.v_sw_b ~ vs_sw_b.out
+    mcu.ana.v_cap ~ vs_cap.out
+    mcu.ana.v_coil ~ vs_coil.out
+    mcu.ana.v_bus ~ vs_bus.out
+    mcu.ana.i_in ~ i_in.out
+    mcu.ana.ntc1 ~ temps.ntc_fet_a.out
+    mcu.ana.ntc2 ~ temps.ntc_fet_b.out
+    mcu.ana.ntc3 ~ temps.ntc_cap.out
+    mcu.ana.ntc4 ~ temps.ntc_coil.out
+    mcu.ana.ntc5 ~ temps.ntc_ambient.out
+    mcu.ana.ntc6 ~ temps.ntc_spare.out
+
+    # MCU-IF digital
+    mcu.dig.pwm_ah ~ bridge.ctrl_a.hin
+    mcu.dig.pwm_al ~ bridge.ctrl_a.lin
+    mcu.dig.pwm_bh ~ bridge.ctrl_b.hin
+    mcu.dig.pwm_bl ~ bridge.ctrl_b.lin
+    mcu.dig.oc_leg_a ~ prot.oc_leg_a
+    mcu.dig.oc_leg_b ~ prot.oc_leg_b
+    mcu.dig.ov_cap ~ prot.ov_cap
+    mcu.dig.oc_in ~ prot.oc_in
+    mcu.dig.latch_rst ~ prot.latch_rst
+    mcu.dig.drv_arm ~ prot.drv_arm
+    mcu.dig.flt_in ~ prot.fault
+    mcu.dig.latch_stat ~ prot.fault
+    prot.drv_enable ~ bridge.ctrl_a.enable
+    prot.drv_enable ~ bridge.ctrl_b.enable
+    mcu.dig.fan1_pwm ~ fans.fan1_pwm
+    mcu.dig.fan2_pwm ~ fans.fan2_pwm
+    mcu.dig.tach1 ~ fans.tach1
+    mcu.dig.tach2 ~ fans.tach2
+
+    # ---------------- net names ----------------
+    net_vbus = new Electrical
+    net_vbus ~ hv.hv
+    trait net_vbus has_net_name_suggestion<name="VBUS", level="EXPECTED">
+    net_gnd = new Electrical
+    net_gnd ~ hv.lv
+    trait net_gnd has_net_name_suggestion<name="GND", level="EXPECTED">
+    trait input.bat_raw has_net_name_suggestion<name="BAT_RAW", level="SUGGESTED">
+    trait input.bat_fused has_net_name_suggestion<name="BAT_FUSED", level="SUGGESTED">
+    trait bridge.out.a has_net_name_suggestion<name="SW_A", level="SUGGESTED">
+    trait bridge.out.b has_net_name_suggestion<name="SW_B", level="SUGGESTED">
+    trait hall_a.ip_out has_net_name_suggestion<name="TANK_A_HALL", level="SUGGESTED">
+    trait hall_b.ip_out has_net_name_suggestion<name="TANK_B", level="SUGGESTED">
+    trait tank.cap_hi has_net_name_suggestion<name="CAP_HI", level="SUGGESTED">
+    trait tank.cap_lo has_net_name_suggestion<name="CAP_LO_COIL1", level="SUGGESTED">
+    net_v12v = new Electrical
+    net_v12v ~ aux.p12v.hv
+    trait net_v12v has_net_name_suggestion<name="12V", level="EXPECTED">
+    net_v5v2_gate = new Electrical
+    net_v5v2_gate ~ aux.p5v2.hv
+    trait net_v5v2_gate has_net_name_suggestion<name="5V2_GATE", level="EXPECTED">
+    net_v3v3 = new Electrical
+    net_v3v3 ~ aux.p3v3.hv
+    trait net_v3v3 has_net_name_suggestion<name="3V3", level="EXPECTED">
+    net_v3v3a = new Electrical
+    net_v3v3a ~ aux.p3v3a.hv
+    trait net_v3v3a has_net_name_suggestion<name="3V3A", level="EXPECTED">
+    trait mcu.ana.i_leg_a.line has_net_name_suggestion<name="I_LEG_A", level="SUGGESTED">
+    trait mcu.ana.i_leg_b.line has_net_name_suggestion<name="I_LEG_B", level="SUGGESTED">
+    trait mcu.ana.i_tank.line has_net_name_suggestion<name="I_TANK", level="SUGGESTED">
+    trait mcu.ana.v_sw_a.line has_net_name_suggestion<name="V_SW_A", level="SUGGESTED">
+    trait mcu.ana.v_sw_b.line has_net_name_suggestion<name="V_SW_B", level="SUGGESTED">
+    trait mcu.ana.v_cap.line has_net_name_suggestion<name="V_CAP", level="SUGGESTED">
+    trait mcu.ana.v_coil.line has_net_name_suggestion<name="V_COIL", level="SUGGESTED">
+    trait mcu.ana.v_bus.line has_net_name_suggestion<name="V_BUS_SENSE", level="SUGGESTED">
+    trait mcu.ana.i_in.line has_net_name_suggestion<name="I_IN", level="SUGGESTED">
+    trait mcu.ana.ntc1.line has_net_name_suggestion<name="NTC1_FET_A", level="SUGGESTED">
+    trait mcu.ana.ntc2.line has_net_name_suggestion<name="NTC2_FET_B", level="SUGGESTED">
+    trait mcu.ana.ntc3.line has_net_name_suggestion<name="NTC3_CAP", level="SUGGESTED">
+    trait mcu.ana.ntc4.line has_net_name_suggestion<name="NTC4_COIL", level="SUGGESTED">
+    trait mcu.ana.ntc5.line has_net_name_suggestion<name="NTC5_AMB", level="SUGGESTED">
+    trait mcu.ana.ntc6.line has_net_name_suggestion<name="NTC6_SPARE", level="SUGGESTED">
+    trait mcu.dig.pwm_ah.line has_net_name_suggestion<name="PWM_AH", level="SUGGESTED">
+    trait mcu.dig.pwm_al.line has_net_name_suggestion<name="PWM_AL", level="SUGGESTED">
+    trait mcu.dig.pwm_bh.line has_net_name_suggestion<name="PWM_BH", level="SUGGESTED">
+    trait mcu.dig.pwm_bl.line has_net_name_suggestion<name="PWM_BL", level="SUGGESTED">
+    trait mcu.dig.oc_leg_a.line has_net_name_suggestion<name="OC_LEG_A", level="SUGGESTED">
+    trait mcu.dig.oc_leg_b.line has_net_name_suggestion<name="OC_LEG_B", level="SUGGESTED">
+    trait mcu.dig.ov_cap.line has_net_name_suggestion<name="OV_CAP", level="SUGGESTED">
+    trait mcu.dig.oc_in.line has_net_name_suggestion<name="OC_IN", level="SUGGESTED">
+    trait mcu.dig.flt_in.line has_net_name_suggestion<name="FAULT", level="SUGGESTED">
+    trait mcu.dig.drv_arm.line has_net_name_suggestion<name="DRV_ARM", level="SUGGESTED">
+    trait mcu.dig.latch_rst.line has_net_name_suggestion<name="LATCH_RST_N", level="SUGGESTED">
+    trait prot.drv_enable.line has_net_name_suggestion<name="DRV_EN", level="SUGGESTED">
+    trait mcu.dig.fan1_pwm.line has_net_name_suggestion<name="FAN1_PWM", level="SUGGESTED">
+    trait mcu.dig.fan2_pwm.line has_net_name_suggestion<name="FAN2_PWM", level="SUGGESTED">
+    trait mcu.dig.tach1.line has_net_name_suggestion<name="TACH1", level="SUGGESTED">
+    trait mcu.dig.tach2.line has_net_name_suggestion<name="TACH2", level="SUGGESTED">
+    trait vs_cap.vmid.line has_net_name_suggestion<name="VMID_1V65", level="SUGGESTED">
+
+    # GaN gate rail: EPC VGS max 6 V
+    assert aux.p5v2.voltage <= 5.5V
+
+
+module ResonantTankC0G from ResonantTank:
+    bank -> CapBankC0G
+
+
+module InductionHeaterC0G from InductionHeater:
+    """Variant: SMD C0G resonant array populated instead of the TH film caps."""
+    tank -> ResonantTankC0G

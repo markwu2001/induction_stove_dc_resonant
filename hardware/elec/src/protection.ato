@@ -1,0 +1,183 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Protection (design-review section 5.4).
+
+Fast path (no firmware): sensor -> MCU COMP (threshold from internal DAC) ->
+  (a) HRTIM fault input inside the MCU, and
+  (b) COMPx_OUT pins -> this external latch -> gate-driver enable.
+The external path is independent of HRTIM configuration mistakes.
+
+External latch:
+  OR(oc_leg_a, oc_leg_b, ov_cap, oc_in) -> 74LVC1G74 CLK (D = 1) -> Q = FAULT.
+  FAULT -> MCU HRTIM FLT1 input (flt_in) and latch_stat, plus a red LED.
+  Power-on RC on PRE_N: the latch powers up in FAULT.
+  latch_rst (active low) -> CLR_N (firmware clears after checking COMP outputs).
+  drv_enable = NOT(FAULT) AND arm_ok;  arm_ok comes from a diode charge pump
+  on drv_arm, so a hung firmware (no toggling) disables the drivers in ~100 ms.
+
+Comparator thresholds are set by the MCU DACs; the parameters below document
+them and the asserts check they fit inside the 3.3 V DAC range.
+"""
+
+import ElectricPower
+import ElectricLogic
+
+from "parts/SN74LVC1G74/SN74LVC1G74.ato" import SN74LVC1G74
+from "parts/SN74LVC1G32/SN74LVC1G32.ato" import SN74LVC1G32
+from "parts/SN74LVC1G08/SN74LVC1G08.ato" import SN74LVC1G08
+from "parts/R0603/R0603.ato" import R0603
+from "parts/C0603/C0603.ato" import C0603
+from "parts/C0805/C0805.ato" import C0805
+from "parts/D_Schottky_40V_SOD123/D_Schottky_40V_SOD123.ato" import D_Schottky_40V_SOD123
+from "parts/LED_0603/LED_0603.ato" import LED_0603
+
+
+module DacThresholds:
+    """Comparator thresholds (MCU DAC codes are derived from these in firmware).
+    DAC range 0..3.3 V (VREF+), analog mid reference 1.65 V."""
+    # leg over-current: Hall 33 mV/A around 1.65 V, trip at 36 A pk
+    i_leg_trip: A
+    i_leg_trip = 36A
+    assert 1.65V + i_leg_trip * 33mohm <= 3.3V
+
+    # V_C over-voltage: diff divider 3.24k / 996k around 1.65 V, trip at 400 V pk
+    v_cap_trip: V
+    v_cap_trip = 400V
+    assert 1.65V + v_cap_trip * 3.24kohm / 996kohm <= 3.3V
+
+    # bus over-current: 2 mOhm x gain 20, trip at 22 A
+    i_in_trip: A
+    i_in_trip = 22A
+    assert i_in_trip * 2mohm * 20 <= 3.3V
+
+    # bus OVP 90 V (UVP 38 V) via ADC watchdog on the 100k/3.4k divider
+    v_bus_ovp: V
+    v_bus_ovp = 90V
+    assert v_bus_ovp * 3.4kohm / 103.4kohm <= 3.3V
+
+
+module FaultLatch:
+    power = new ElectricPower        # 3.3 V digital
+    oc_leg_a = new ElectricLogic
+    oc_leg_b = new ElectricLogic
+    ov_cap = new ElectricLogic
+    oc_in = new ElectricLogic
+    latch_rst = new ElectricLogic    # active low
+    drv_arm = new ElectricLogic      # toggling heartbeat from firmware
+    fault = new ElectricLogic        # high = fault latched
+    drv_enable = new ElectricLogic   # high = drivers may switch
+
+    thresholds = new DacThresholds
+
+    # OR tree
+    or_ab = new SN74LVC1G32
+    or_cd = new SN74LVC1G32
+    or_all = new SN74LVC1G32
+    or_ab.A ~ oc_leg_a.line
+    or_ab.B ~ oc_leg_b.line
+    or_cd.A ~ ov_cap.line
+    or_cd.B ~ oc_in.line
+    or_all.A ~ or_ab.Y
+    or_all.B ~ or_cd.Y
+
+    ff = new SN74LVC1G74
+    ff.CLK ~ or_all.Y
+    ff.D ~ power.hv
+    ff.Q ~ fault.line
+    ff.CLR_N ~ latch_rst.line
+
+    gate_and = new SN74LVC1G08
+    gate_and.A ~ ff.Q_N
+    gate_and.Y ~ drv_enable.line
+
+    # supplies + decoupling
+    or_ab.VCC ~ power.hv
+    or_cd.VCC ~ power.hv
+    or_all.VCC ~ power.hv
+    ff.VCC ~ power.hv
+    gate_and.VCC ~ power.hv
+    or_ab.GND ~ power.lv
+    or_cd.GND ~ power.lv
+    or_all.GND ~ power.lv
+    ff.GND ~ power.lv
+    gate_and.GND ~ power.lv
+    c_dec = new C0603[5]
+    c_dec[0].capacitance = 100nF +/- 10%
+    c_dec[1].capacitance = 100nF +/- 10%
+    c_dec[2].capacitance = 100nF +/- 10%
+    c_dec[3].capacitance = 100nF +/- 10%
+    c_dec[4].capacitance = 100nF +/- 10%
+    power.hv ~> c_dec[0] ~> power.lv
+    power.hv ~> c_dec[1] ~> power.lv
+    power.hv ~> c_dec[2] ~> power.lv
+    power.hv ~> c_dec[3] ~> power.lv
+    power.hv ~> c_dec[4] ~> power.lv
+
+    # COMP inputs pulled down (no MCU = no false trip, but drivers are disabled anyway)
+    r_pd_a = new R0603
+    r_pd_b = new R0603
+    r_pd_c = new R0603
+    r_pd_d = new R0603
+    r_pd_a.resistance = 100kohm +/- 5%
+    r_pd_b.resistance = 100kohm +/- 5%
+    r_pd_c.resistance = 100kohm +/- 5%
+    r_pd_d.resistance = 100kohm +/- 5%
+    oc_leg_a.line ~> r_pd_a ~> power.lv
+    oc_leg_b.line ~> r_pd_b ~> power.lv
+    ov_cap.line ~> r_pd_c ~> power.lv
+    oc_in.line ~> r_pd_d ~> power.lv
+
+    # reset line pulled up (inactive)
+    r_rst = new R0603
+    r_rst.resistance = 10kohm +/- 5%
+    power.hv ~> r_rst ~> latch_rst.line
+
+    # power-on preset: PRE_N held low ~10 ms after power-up -> FAULT at boot
+    r_por = new R0603
+    r_por.resistance = 10kohm +/- 5%
+    c_por = new C0805
+    c_por.capacitance = 1uF +/- 10%
+    c_por.max_voltage = 16V
+    power.hv ~> r_por ~> ff.PRE_N
+    ff.PRE_N ~> c_por ~> power.lv
+
+    # arm charge pump: drv_arm --C--+--|>|-- arm_ok (C_hold || R_bleed)
+    #                               |
+    #                        GND --|>|-- (clamp)
+    c_pump = new C0603
+    c_pump.capacitance = 100nF +/- 10%
+    c_pump.max_voltage = 16V
+    d_clamp = new D_Schottky_40V_SOD123
+    d_pump = new D_Schottky_40V_SOD123
+    c_hold = new C0805
+    c_hold.capacitance = 1uF +/- 10%
+    c_hold.max_voltage = 16V
+    r_bleed = new R0603
+    r_bleed.resistance = 100kohm +/- 5%
+    drv_arm.line ~> c_pump ~> d_pump.A
+    d_clamp.A ~ power.lv
+    d_clamp.K ~ d_pump.A
+    d_pump.K ~ gate_and.B
+    gate_and.B ~> c_hold ~> power.lv
+    gate_and.B ~> r_bleed ~> power.lv
+
+    # drv_enable pull-down (drivers off while the logic is unpowered)
+    r_en = new R0603
+    r_en.resistance = 100kohm +/- 5%
+    drv_enable.line ~> r_en ~> power.lv
+
+    # FAULT LED (red)
+    led = new LED_0603
+    r_led = new R0603
+    r_led.resistance = 1kohm +/- 5%
+    ff.Q ~> r_led ~> led.A
+    led.K ~ power.lv
+
+    # all logic referenced to the 3.3 V rail
+    oc_leg_a.reference ~ power
+    oc_leg_b.reference ~ power
+    ov_cap.reference ~ power
+    oc_in.reference ~ power
+    latch_rst.reference ~ power
+    drv_arm.reference ~ power
+    fault.reference ~ power
+    drv_enable.reference ~ power

@@ -1,0 +1,102 @@
+#pragma experiment("FOR_LOOP")
+#pragma experiment("BRIDGE_CONNECT")
+"""GaN full bridge: two identical half-bridge legs + HV bus capacitor bank.
+
+Layout intent (design-review section 11): each leg is placed as one block
+(atopile layout reuse) with its 4 HF ceramics directly across HS drain / LS
+source and the return on L2 directly underneath (< 0.5 nH loop). The Hall
+sensor sits AFTER the switch node, outside the commutation loop.
+"""
+
+import Electrical
+import ElectricPower
+
+from "interfaces.ato" import HalfBridgeCtrl
+from "interfaces.ato" import TankPort
+from "gate_driver.ato" import GateDriverSTDRIVEG600
+from "parts/EPC2305/EPC2305.ato" import EPC2305
+from "parts/C0805/C0805.ato" import C0805
+from "parts/GRM32DC72A475KE01L/GRM32DC72A475KE01L.ato" import GRM32DC72A475KE01L
+from "parts/CP_Radial_220uF_100V/CP_Radial_220uF_100V.ato" import CP_Radial_220uF_100V
+
+
+module HalfBridgeLeg:
+    """One leg: 2x EPC2305 (HS/LS) + STDRIVEG600 + 4 HF loop capacitors."""
+    hv = new ElectricPower           # hv.hv = +BUS, hv.lv = PGND
+    gate_vdd = new ElectricPower     # 5.2 V gate rail
+    ctrl = new HalfBridgeCtrl
+    sw = new Electrical              # switch node (leg output)
+
+    q_hs = new EPC2305
+    q_ls = new EPC2305
+    driver = new GateDriverSTDRIVEG600
+
+    # power path
+    q_hs.D ~ hv.hv
+    q_hs.S ~ sw
+    q_ls.D ~ sw
+    q_ls.S ~ hv.lv
+
+    # gate drive (Kelvin source to driver)
+    q_hs.G ~ driver.hs_gate
+    q_hs.SK ~ driver.hs_kelvin
+    q_ls.G ~ driver.ls_gate
+    q_ls.SK ~ driver.ls_kelvin
+    driver.sw ~ sw
+    driver.vdd ~ gate_vdd
+    driver.hin ~ ctrl.hin
+    driver.lin ~ ctrl.lin
+    driver.enable ~ ctrl.enable
+    gate_vdd.lv ~ hv.lv
+
+    # HF power-loop capacitors, 100 V X7S, placed across this leg only
+    c_loop = new C0805[4]
+    for c in c_loop:
+        c.capacitance = 100nF +/- 10%
+        c.max_voltage = 100V
+        hv.hv ~> c ~> hv.lv
+
+    # 84 V pack max + 10-20 V transients must stay well inside the 150 V
+    # rating (GaN has no avalanche rating): keep >= 1.5x margin
+    # (bus max 84 V, see InductionHeater.hv)
+    assert 84V * 1.5 <= q_hs.max_drain_source_voltage
+    assert c_loop[0].max_voltage >= 100V
+
+
+module BusCapBank:
+    """HV bus bank: 12x GRM32DC72A475KE01L (4.7 uF/100 V X7S) + 2x 220 uF/100 V bulk."""
+    hv = new ElectricPower
+    mlcc = new GRM32DC72A475KE01L[12]
+    for c in mlcc:
+        c.capacitance = 4.7uF +/- 10%
+        hv.hv ~> c ~> hv.lv
+    bulk = new CP_Radial_220uF_100V[2]
+    for c in bulk:
+        c.pos ~ hv.hv
+        c.neg ~ hv.lv
+
+    assert mlcc[0].max_voltage >= 100V
+    assert bulk[0].max_voltage >= 100V
+
+
+module FullBridge:
+    """Full bridge = leg A + leg B + bus bank. Output is a TankPort."""
+    hv = new ElectricPower
+    gate_vdd = new ElectricPower
+    ctrl_a = new HalfBridgeCtrl
+    ctrl_b = new HalfBridgeCtrl
+    out = new TankPort
+
+    bank = new BusCapBank
+    leg_a = new HalfBridgeLeg
+    leg_b = new HalfBridgeLeg
+
+    bank.hv ~ hv
+    leg_a.hv ~ hv
+    leg_b.hv ~ hv
+    leg_a.gate_vdd ~ gate_vdd
+    leg_b.gate_vdd ~ gate_vdd
+    leg_a.ctrl ~ ctrl_a
+    leg_b.ctrl ~ ctrl_b
+    leg_a.sw ~ out.a
+    leg_b.sw ~ out.b

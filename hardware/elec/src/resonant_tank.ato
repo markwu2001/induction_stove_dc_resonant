@@ -1,0 +1,106 @@
+#pragma experiment("FOR_LOOP")
+#pragma experiment("BRIDGE_CONNECT")
+"""Series resonant tank: cap bank + coil studs (design-review D2, section 3.5).
+
+The PCB carries BOTH cap technologies so they can be compared:
+  - 4 TH film positions (22.5 / 27.5 mm multi-pitch), and
+  - 24 SMD 1210 C0G positions,
+all in parallel between `a` and `cap_lo`. A variant decides which positions
+are populated (unpopulated positions use *_DNP parts: footprint only, MPN
+"DNP" in the BOM):
+  - CapBankFilm (default): 2x 0.22 uF / 1200 V film = 0.44 uF
+  - CapBankC0G           : 20x TDK C3225C0G2J223J230AA (22 nF / 630 V) = 0.44 uF
+Swap with `tank.bank -> CapBankC0G` (see InductionHeaterC0G in induction_heater.ato).
+
+Coil: 2x M5 studs + ring lugs (as on the existing cooktop coil), >= 15 mm apart.
+HV zone (cap + coil, up to ~350 V pk normal): >= 4 mm creepage to LV
+circuitry, routed slots, conformal coat, silkscreen hazard border.
+"""
+
+import Electrical
+
+from "interfaces.ato" import TankPort
+from "parts/C_Film_MKPH_0u22_1200V/C_Film_MKPH_0u22_1200V.ato" import C_Film_MKPH_0u22_1200V
+from "parts/C_Film_DNP/C_Film_DNP.ato" import C_Film_DNP
+from "parts/C3225C0G2J223J230AA/C3225C0G2J223J230AA.ato" import C3225C0G2J223J230AA
+from "parts/C1210_DNP/C1210_DNP.ato" import C1210_DNP
+from "parts/Stud_M5/Stud_M5.ato" import Stud_M5
+
+
+module CapBank:
+    """Abstract resonant capacitor bank between a and b."""
+    a = new Electrical
+    b = new Electrical
+    # worst normal V_C is 298 V pk; the V_C over-voltage trip is 400 V pk
+
+
+module CapBankFilm from CapBank:
+    """Default: 2x 0.22 uF / 1200 V DC MKPH film populated (0.44 uF).
+    For the ESC1-identical 0.39 uF, fit 1x 0.39-0.40 uF film in position film[0]
+    and leave film[1] empty."""
+    film = new C_Film_MKPH_0u22_1200V[2]
+    film_dnp = new C_Film_DNP[2]
+    c0g_dnp = new C1210_DNP[24]
+    for c in film:
+        c.capacitance = 0.22uF +/- 5%
+        a ~> c ~> b
+    for c in film_dnp:
+        a ~> c ~> b
+    for c in c0g_dnp:
+        a ~> c ~> b
+
+    # 2 identical caps in parallel
+    assert film[0].capacitance * 2 >= 0.39uF
+    assert film[0].capacitance * 2 <= 0.47uF
+    # >= 2x the 400 V pk OVP trip
+    assert film[0].max_voltage >= 800V
+
+
+module CapBankC0G from CapBank:
+    """SMD option: 20x 22 nF / 630 V C0G 1210 = 0.44 uF (18x = 0.396 uF for the
+    ESC1-identical tank). About 40 mW per part at the 20 A limit; lay the
+    array out symmetrically for current sharing, away from the heavy lugs."""
+    film_dnp = new C_Film_DNP[4]
+    c0g = new C3225C0G2J223J230AA[20]
+    c0g_dnp = new C1210_DNP[4]
+    for c in film_dnp:
+        a ~> c ~> b
+    for c in c0g:
+        c.capacitance = 22nF +/- 5%
+        a ~> c ~> b
+    for c in c0g_dnp:
+        a ~> c ~> b
+
+    assert c0g[0].capacitance * 20 >= 0.39uF
+    assert c0g[0].capacitance * 20 <= 0.47uF
+    # above the 400 V pk OVP trip
+    assert c0g[0].max_voltage >= 400V
+
+
+module CoilTerminals:
+    """Pancake coil connection: 2x M5 stud + ring lug."""
+    t1 = new Electrical
+    t2 = new Electrical
+    stud1 = new Stud_M5
+    stud2 = new Stud_M5
+    stud1.t ~ t1
+    stud2.t ~ t2
+
+
+module ResonantTank:
+    """port.a -> cap bank -> coil stud 1 ... coil stud 2 -> port.b.
+    Exposes the cap and coil nodes for the differential voltage sensors."""
+    port = new TankPort
+    bank = new CapBankFilm
+    coil = new CoilTerminals
+
+    cap_hi = new Electrical
+    cap_lo = new Electrical          # = coil_hi
+    coil_lo = new Electrical
+
+    port.a ~ bank.a
+    bank.a ~ cap_hi
+    bank.b ~ cap_lo
+    cap_lo ~ coil.t1
+    coil.t2 ~ coil_lo
+    coil_lo ~ port.b

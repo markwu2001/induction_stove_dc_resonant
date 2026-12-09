@@ -1,0 +1,81 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Coil fan driver (design-review section 8): 92 mm 12 V fan under the coil.
+
+Each channel: low-side logic-level N-MOSFET switching the fan return (works
+with 2-, 3- and 4-pin fans; 4-pin PWM input left open = full speed, speed set
+by the low-side PWM), Schottky flyback across the fan, tach pull-up to 3.3 V
+(open-collector tach, never above 3.3 V) with a series R + RC filter.
+"""
+
+import ElectricPower
+import ElectricLogic
+
+from "parts/FanHeader_4pin/FanHeader_4pin.ato" import FanHeader_4pin
+from "parts/NMOS_SOT23_30V/NMOS_SOT23_30V.ato" import NMOS_SOT23_30V
+from "parts/D_Schottky_40V_SOD123/D_Schottky_40V_SOD123.ato" import D_Schottky_40V_SOD123
+from "parts/R0603/R0603.ato" import R0603
+from "parts/C0603/C0603.ato" import C0603
+from "parts/C0805/C0805.ato" import C0805
+
+
+module FanChannel:
+    p12v = new ElectricPower
+    logic = new ElectricPower        # 3.3 V
+    pwm = new ElectricLogic
+    tach = new ElectricLogic
+    pwm.reference ~ logic
+    tach.reference ~ logic
+
+    j = new FanHeader_4pin
+    q = new NMOS_SOT23_30V
+    d_fly = new D_Schottky_40V_SOD123
+
+    j.VFAN ~ p12v.hv
+    j.GND ~ q.D
+    q.S ~ p12v.lv
+    d_fly.A ~ q.D
+    d_fly.K ~ p12v.hv
+    c_fan = new C0805
+    c_fan.capacitance = 10uF +/- 20%
+    c_fan.max_voltage = 25V
+    p12v.hv ~> c_fan ~> p12v.lv
+
+    # gate: 100 ohm series, 100k pull-down (fan off when the MCU is absent)
+    r_g = new R0603
+    r_g.resistance = 100ohm +/- 5%
+    r_gpd = new R0603
+    r_gpd.resistance = 100kohm +/- 5%
+    pwm.line ~> r_g ~> q.G
+    q.G ~> r_gpd ~> p12v.lv
+
+    # tach conditioning
+    r_tpu = new R0603
+    r_tpu.resistance = 10kohm +/- 5%
+    r_ts = new R0603
+    r_ts.resistance = 1kohm +/- 5%
+    c_t = new C0603
+    c_t.capacitance = 1nF +/- 10%
+    c_t.max_voltage = 16V
+    logic.hv ~> r_tpu ~> j.TACH
+    j.TACH ~> r_ts ~> tach.line
+    tach.line ~> c_t ~> logic.lv
+
+
+module FanDriver:
+    p12v = new ElectricPower
+    logic = new ElectricPower
+    fan1_pwm = new ElectricLogic
+    fan2_pwm = new ElectricLogic
+    tach1 = new ElectricLogic
+    tach2 = new ElectricLogic
+
+    ch1 = new FanChannel
+    ch2 = new FanChannel
+    ch1.p12v ~ p12v
+    ch2.p12v ~ p12v
+    ch1.logic ~ logic
+    ch2.logic ~ logic
+    ch1.pwm ~ fan1_pwm
+    ch2.pwm ~ fan2_pwm
+    ch1.tach ~ tach1
+    ch2.tach ~ tach2

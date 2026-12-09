@@ -1,0 +1,70 @@
+"""Shared interfaces for the induction heater platform.
+
+The MCU is connected to the power board only through McuIfAnalog and
+McuIfDigital (the "MCU-IF" connector set of docs/mcu-options.md section 3.2).
+Every signal is named by function, never by MCU pin, so a different MCU
+module (bare STM32G474, Nucleo adapter, G5, C2000 ...) can implement the same
+two interfaces without touching the power board modules.
+"""
+
+import Electrical
+import ElectricPower
+import ElectricSignal
+import ElectricLogic
+
+
+interface McuIfAnalog:
+    """J_ANA: 15 analog signals + VREF_OUT. All referenced to the analog 3.3 V rail."""
+    i_leg_a = new ElectricSignal   # Hall, leg A output current  -> ADC1 + COMP1
+    i_leg_b = new ElectricSignal   # Hall, leg B output current  -> ADC3 + COMP5
+    i_tank = new ElectricSignal    # CT, tank current            -> ADC5 + COMP4 (zero cross)
+    v_sw_a = new ElectricSignal    # switch node A               -> ADC2 + COMP2
+    v_sw_b = new ElectricSignal    # switch node B               -> ADC4 + COMP7
+    v_cap = new ElectricSignal     # resonant cap voltage (diff) -> ADC + COMP3 (OVP)
+    v_coil = new ElectricSignal    # coil voltage (diff)         -> ADC
+    v_bus = new ElectricSignal     # HV bus                      -> ADC (watchdog OVP/UVP)
+    i_in = new ElectricSignal      # input shunt (INA241)        -> ADC + COMP6 (bus OCP)
+    ntc1 = new ElectricSignal
+    ntc2 = new ElectricSignal
+    ntc3 = new ElectricSignal
+    ntc4 = new ElectricSignal
+    ntc5 = new ElectricSignal
+    ntc6 = new ElectricSignal
+    vref = new ElectricPower       # VREF_OUT = module VDDA/VREF+ (3.3 V) and AGND
+
+
+interface McuIfDigital:
+    """J_DIG: PWM, protection, fan, UART and debug signals (3.3 V logic)."""
+    pwm_ah = new ElectricLogic
+    pwm_al = new ElectricLogic
+    pwm_bh = new ElectricLogic
+    pwm_bl = new ElectricLogic
+    flt_in = new ElectricLogic     # external latch Q -> HRTIM FLT
+    oc_leg_a = new ElectricLogic   # COMP outputs -> external fault latch
+    oc_leg_b = new ElectricLogic
+    ov_cap = new ElectricLogic
+    oc_in = new ElectricLogic
+    drv_arm = new ElectricLogic    # must toggle for the drivers to stay enabled
+    latch_rst = new ElectricLogic  # active-low latch reset
+    latch_stat = new ElectricLogic
+    fan1_pwm = new ElectricLogic
+    fan2_pwm = new ElectricLogic
+    tach1 = new ElectricLogic
+    tach2 = new ElectricLogic
+    aux_tx = new ElectricLogic
+    aux_rx = new ElectricLogic
+    power_3v3 = new ElectricPower  # logic reference / low-current 3.3 V
+
+
+interface HalfBridgeCtrl:
+    """Logic-level control of one half-bridge leg."""
+    hin = new ElectricLogic
+    lin = new ElectricLogic
+    enable = new ElectricLogic     # high = driver may switch (from fault latch)
+
+
+interface TankPort:
+    """Bridge output -> tank. Kept as an interface so a matching network
+    (design-review section 12) can be inserted between bridge and tank."""
+    a = new Electrical
+    b = new Electrical

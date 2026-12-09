@@ -1,0 +1,136 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Voltage sensing (design-review section 5.2).
+
+VoltageSense slot: hi / lo inputs -> out (ADC signal, 3.3 V analog rail).
+Implementations:
+  - CompensatedDivider : v_swA, v_swB (100k / 3.4k, ~30:1, C-compensated, >10 MHz)
+  - BusDivider         : v_bus (100k / 3.4k + RC, ~100 kHz)
+  - DiffDividerAmp     : v_cap, v_coil (4x 249k per leg, OPA2365 diff amp, ~300:1,
+                         +/-500 V -> 1.65 V +/- 1.63 V); channel B of the same OPA2365
+                         buffers the 1.65 V mid reference (exported as `vmid`).
+"""
+
+import Electrical
+import ElectricPower
+import ElectricSignal
+
+from "common.ato" import AntiAliasRC
+from "parts/R0603/R0603.ato" import R0603
+from "parts/R1206/R1206.ato" import R1206
+from "parts/C0603/C0603.ato" import C0603
+from "parts/OPA2365AIDR/OPA2365AIDR.ato" import OPA2365AIDR
+
+
+module VoltageSense:
+    """Abstract voltage-sense slot."""
+    hi = new Electrical
+    lo = new Electrical
+    out = new ElectricSignal
+    power = new ElectricPower        # 3.3 V analog rail (ADC reference)
+    out.reference ~ power
+
+
+module CompensatedDivider from VoltageSense:
+    """Single-ended switch-node divider, R_top*C_top = R_bot*C_bot."""
+    r_top = new R1206
+    r_bot = new R0603
+    c_top = new C0603
+    c_bot = new C0603
+    r_top.resistance = 100kohm +/- 0.1%
+    r_bot.resistance = 3.4kohm +/- 0.1%
+    c_top.capacitance = 3.3pF +/- 0.25pF
+    c_bot.capacitance = 100pF +/- 5%
+    c_top.max_voltage = 200V
+    c_bot.max_voltage = 50V
+    hi ~> r_top ~> out.line
+    out.line ~> r_bot ~> lo
+    hi ~> c_top ~> out.line
+    out.line ~> c_bot ~> lo
+    lo ~ power.lv
+
+    # switch node 0..90 V (84 V bus + ringing) -> <= 3.0 V
+    assert 90V * r_bot.resistance / (r_top.resistance + r_bot.resistance) <= 3.0V
+    assert r_top.max_voltage >= 90V
+    # compensation match within +/-25 %
+    assert (r_top.resistance * c_top.capacitance) / (r_bot.resistance * c_bot.capacitance) within 0.75 to 1.25
+
+
+module BusDivider from VoltageSense:
+    """HV bus divider ~30:1 + RC (~100 kHz) for ADC watchdog OVP/UVP."""
+    r_top = new R1206
+    r_bot = new R0603
+    c_f = new C0603
+    r_top.resistance = 100kohm +/- 0.1%
+    r_bot.resistance = 3.4kohm +/- 0.1%
+    c_f.capacitance = 470pF +/- 5%
+    c_f.max_voltage = 50V
+    hi ~> r_top ~> out.line
+    out.line ~> r_bot ~> lo
+    out.line ~> c_f ~> lo
+    lo ~ power.lv
+
+    # bus 0..100 V -> <= 3.3 V
+    assert 100V * r_bot.resistance / (r_top.resistance + r_bot.resistance) <= 3.3V
+    assert r_top.max_voltage >= 100V
+
+
+module DiffDividerAmp from VoltageSense:
+    """Differential HV divider into an OPA2365 difference amplifier.
+    out = vmid + (V(hi) - V(lo)) * r_f / r_in, r_in = 4x 249k 1206 per leg.
+    Creepage: keep >= 4 mm between the HV resistor strings and LV circuitry."""
+    vmid = new ElectricSignal        # buffered 1.65 V mid reference (output)
+    vmid.reference ~ power
+
+    amp = new OPA2365AIDR
+    amp.VP ~ power.hv
+    amp.VN ~ power.lv
+    c_amp = new C0603
+    c_amp.capacitance = 100nF +/- 10%
+    c_amp.max_voltage = 16V
+    power.hv ~> c_amp ~> power.lv
+
+    # mid reference: divider from the analog rail, buffered by channel B
+    r_mid_top = new R0603
+    r_mid_bot = new R0603
+    r_mid_top.resistance = 10kohm +/- 0.1%
+    r_mid_bot.resistance = 10kohm +/- 0.1%
+    c_mid = new C0603
+    c_mid.capacitance = 100nF +/- 10%
+    c_mid.max_voltage = 16V
+    power.hv ~> r_mid_top ~> amp.INB_P
+    amp.INB_P ~> r_mid_bot ~> power.lv
+    amp.INB_P ~> c_mid ~> power.lv
+    amp.INB_N ~ amp.OUTB
+    amp.OUTB ~ vmid.line
+
+    # input strings: 4x 249k in series per leg
+    rp = new R1206[4]
+    rn = new R1206[4]
+    rp[0].resistance = 249kohm +/- 0.1%
+    rp[1].resistance = 249kohm +/- 0.1%
+    rp[2].resistance = 249kohm +/- 0.1%
+    rp[3].resistance = 249kohm +/- 0.1%
+    rn[0].resistance = 249kohm +/- 0.1%
+    rn[1].resistance = 249kohm +/- 0.1%
+    rn[2].resistance = 249kohm +/- 0.1%
+    rn[3].resistance = 249kohm +/- 0.1%
+    hi ~> rp[0] ~> rp[1] ~> rp[2] ~> rp[3] ~> amp.INA_P
+    lo ~> rn[0] ~> rn[1] ~> rn[2] ~> rn[3] ~> amp.INA_N
+
+    # gain-setting resistors (r_f = r_g)
+    r_f = new R0603
+    r_g = new R0603
+    r_f.resistance = 3.24kohm +/- 0.1%
+    r_g.resistance = 3.24kohm +/- 0.1%
+    amp.INA_N ~> r_f ~> amp.OUTA
+    amp.INA_P ~> r_g ~> vmid.line
+
+    aa = new AntiAliasRC
+    amp.OUTA ~ aa.inp
+    aa.out ~ out
+
+    # +/-500 V differential range
+    # +/-500 V must map inside +/-1.65 V around vmid
+    assert 500V * r_f.resistance / (rp[0].resistance + rp[1].resistance + rp[2].resistance + rp[3].resistance) <= 1.65V
+    # each 1206 sees a quarter of the voltage
+    assert rp[0].max_voltage >= 125V

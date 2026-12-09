@@ -1,0 +1,194 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Aux power (design-review section 7): 39-84 V bus -> 12 V -> 5.2 V -> 3.3 V (x2).
+
+  LM5164DDAT  (100 V, 1 A sync buck)  : bus -> 12 V (coil fan, 5 V buck input)
+  TPS62933DRLR (3 A buck)             : 12 V -> 5.2 V (GaN gate drivers, op-amp supply option)
+  TLV75533PDBVR x2 (500 mA LDO)       : 5.2 V -> 3.3 V digital, 3.3 V analog/VREF
+
+LM5164 is 100 V abs max on an 84 V bus (16 % headroom): input RC (10 ohm +
+1 uF, review), Kelvin feed from the bulk caps, away from the switch nodes.
+Move to LM5169 (120 V) when it is back in stock.
+"""
+
+import ElectricPower
+
+from "parts/LM5164DDAT/LM5164DDAT.ato" import LM5164DDAT
+from "parts/TPS62933DRLR/TPS62933DRLR.ato" import TPS62933DRLR
+from "parts/TLV75533PDBVR/TLV75533PDBVR.ato" import TLV75533PDBVR
+from "parts/L_SRN8040/L_SRN8040.ato" import L_SRN8040
+from "parts/L_SRN6045/L_SRN6045.ato" import L_SRN6045
+from "parts/R0603/R0603.ato" import R0603
+from "parts/R1206/R1206.ato" import R1206
+from "parts/R2512/R2512.ato" import R2512
+from "parts/C0603/C0603.ato" import C0603
+from "parts/C0805/C0805.ato" import C0805
+from "parts/C1210/C1210.ato" import C1210
+
+
+module Buck12V_LM5164:
+    """84 V -> 12 V. TODO: confirm RON (switching frequency), BST cap, EN/UVLO
+    thresholds and the COT ripple-injection network against the LM5164 datasheet
+    (not readable in this session)."""
+    vin = new ElectricPower
+    vout = new ElectricPower
+    u = new LM5164DDAT
+
+    # input RC filter (review: 10 ohm + 1 uF); 2512 for ~0.35 W at 39 V / 0.5 A out
+    r_in = new R2512
+    r_in.resistance = 10ohm +/- 5%
+    c_in = new C1210[2]
+    c_in[0].capacitance = 1uF +/- 10%
+    c_in[0].max_voltage = 100V
+    c_in[1].capacitance = 1uF +/- 10%
+    c_in[1].max_voltage = 100V
+    vin.hv ~> r_in ~> u.VIN
+    u.VIN ~> c_in[0] ~> vin.lv
+    u.VIN ~> c_in[1] ~> vin.lv
+    u.GND ~ vin.lv
+    vout.lv ~ vin.lv
+
+    # EN/UVLO divider: start at ~28 V (EN threshold ~1.5 V assumed, TODO)
+    r_uv_top = new R1206
+    r_uv_bot = new R0603
+    r_uv_top.resistance = 1Mohm +/- 1%
+    r_uv_bot.resistance = 56kohm +/- 1%
+    u.VIN ~> r_uv_top ~> u.EN_UVLO
+    u.EN_UVLO ~> r_uv_bot ~> vin.lv
+
+    # on-time resistor (sets f_sw) - TODO value from datasheet
+    r_on = new R0603
+    r_on.resistance = 100kohm +/- 1%
+    u.RON ~> r_on ~> vin.lv
+
+    # bootstrap
+    c_bst = new C0603
+    c_bst.capacitance = 2.2nF +/- 10%
+    c_bst.max_voltage = 50V
+    u.BST ~> c_bst ~> u.SW
+
+    # output stage
+    l = new L_SRN8040
+    l.inductance = 100uH +/- 20%
+    u.SW ~> l ~> vout.hv
+    c_out = new C1210[2]
+    c_out[0].capacitance = 22uF +/- 20%
+    c_out[0].max_voltage = 25V
+    c_out[1].capacitance = 22uF +/- 20%
+    c_out[1].max_voltage = 25V
+    vout.hv ~> c_out[0] ~> vout.lv
+    vout.hv ~> c_out[1] ~> vout.lv
+
+    # feedback: VFB = 1.2 V
+    r_fb_top = new R0603
+    r_fb_bot = new R0603
+    r_fb_top.resistance = 100kohm +/- 1%
+    r_fb_bot.resistance = 11kohm +/- 1%
+    vout.hv ~> r_fb_top ~> u.FB
+    u.FB ~> r_fb_bot ~> vout.lv
+
+    assert 1.2V * (1 + r_fb_top.resistance / r_fb_bot.resistance) within 11.5V to 12.6V
+    # LM5164 abs max is 100 V; bus max 84 V
+    assert c_in[0].max_voltage >= 100V
+
+
+module Buck5V2_TPS62933:
+    """12 V -> 5.2 V gate rail (GaN VGS max 6 V). TODO: RT/SS/BST per datasheet."""
+    vin = new ElectricPower
+    vout = new ElectricPower
+    u = new TPS62933DRLR
+
+    c_in = new C1210
+    c_in.capacitance = 10uF +/- 10%
+    c_in.max_voltage = 25V
+    c_in_hf = new C0603
+    c_in_hf.capacitance = 100nF +/- 10%
+    c_in_hf.max_voltage = 25V
+    vin.hv ~ u.VIN
+    vin.lv ~ u.GND
+    vout.lv ~ vin.lv
+    vin.hv ~> c_in ~> vin.lv
+    vin.hv ~> c_in_hf ~> vin.lv
+
+    r_en = new R0603
+    r_en.resistance = 100kohm +/- 5%
+    vin.hv ~> r_en ~> u.EN
+
+    r_rt = new R0603
+    r_rt.resistance = 49.9kohm +/- 1%
+    u.RT ~> r_rt ~> vin.lv
+    c_ss = new C0603
+    c_ss.capacitance = 10nF +/- 10%
+    c_ss.max_voltage = 16V
+    u.SS ~> c_ss ~> vin.lv
+    c_bst = new C0603
+    c_bst.capacitance = 100nF +/- 10%
+    c_bst.max_voltage = 25V
+    u.BST ~> c_bst ~> u.SW
+
+    l = new L_SRN6045
+    l.inductance = 10uH +/- 20%
+    u.SW ~> l ~> vout.hv
+    c_out = new C1210[2]
+    c_out[0].capacitance = 22uF +/- 20%
+    c_out[0].max_voltage = 16V
+    c_out[1].capacitance = 22uF +/- 20%
+    c_out[1].max_voltage = 16V
+    vout.hv ~> c_out[0] ~> vout.lv
+    vout.hv ~> c_out[1] ~> vout.lv
+
+    # feedback: VFB = 0.8 V
+    r_fb_top = new R0603
+    r_fb_bot = new R0603
+    r_fb_top.resistance = 100kohm +/- 1%
+    r_fb_bot.resistance = 18.2kohm +/- 1%
+    vout.hv ~> r_fb_top ~> u.FB
+    u.FB ~> r_fb_bot ~> vout.lv
+
+    assert 0.8V * (1 + r_fb_top.resistance / r_fb_bot.resistance) within 5.0V to 5.4V
+
+
+module Ldo3V3_TLV75533:
+    vin = new ElectricPower
+    vout = new ElectricPower
+    u = new TLV75533PDBVR
+    u.IN ~ vin.hv
+    u.EN ~ vin.hv
+    u.GND ~ vin.lv
+    u.OUT ~ vout.hv
+    vout.lv ~ vin.lv
+    c_in = new C0805
+    c_in.capacitance = 1uF +/- 10%
+    c_in.max_voltage = 16V
+    c_out = new C0805
+    c_out.capacitance = 2.2uF +/- 10%
+    c_out.max_voltage = 16V
+    vin.hv ~> c_in ~> vin.lv
+    vout.hv ~> c_out ~> vout.lv
+
+
+module AuxPower:
+    hv = new ElectricPower           # 39-84 V bus
+    p12v = new ElectricPower
+    p5v2 = new ElectricPower
+    p3v3 = new ElectricPower         # digital
+    p3v3a = new ElectricPower        # analog / VREF+
+
+    buck12 = new Buck12V_LM5164
+    buck5 = new Buck5V2_TPS62933
+    ldo_d = new Ldo3V3_TLV75533
+    ldo_a = new Ldo3V3_TLV75533
+
+    hv ~ buck12.vin
+    buck12.vout ~ p12v
+    p12v ~ buck5.vin
+    buck5.vout ~ p5v2
+    p5v2 ~ ldo_d.vin
+    p5v2 ~ ldo_a.vin
+    ldo_d.vout ~ p3v3
+    ldo_a.vout ~ p3v3a
+
+    p12v.voltage = 12V +/- 5%
+    p5v2.voltage = 5.2V +/- 3%
+    p3v3.voltage = 3.3V +/- 3%
+    p3v3a.voltage = 3.3V +/- 3%
+    assert p5v2.voltage <= 5.5V

@@ -1,0 +1,61 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Temperature sensing: 6 NTC channels (design-review section 5.2).
+
+On board (0603 NTC 10k): FET leg A, FET leg B, cap bank, ambient.
+Wired (JST PH 2-pin): coil (some cooktop coils already carry an NTC), spare.
+Each channel: 10k pull-up from the analog 3.3 V reference, NTC to AGND,
+100 nF filter -> ADC (10 Hz class signal).
+"""
+
+import ElectricPower
+import ElectricSignal
+
+from "parts/R0603/R0603.ato" import R0603
+from "parts/C0603/C0603.ato" import C0603
+from "parts/NTC_0603_10k/NTC_0603_10k.ato" import NTC_0603_10k
+from "parts/JST_PH_2pin/JST_PH_2pin.ato" import JST_PH_2pin
+
+
+module NtcChannel:
+    """Abstract NTC channel (pull-up + filter); the NTC element is in the variant."""
+    power = new ElectricPower
+    out = new ElectricSignal
+    out.reference ~ power
+    r_pu = new R0603
+    r_pu.resistance = 10kohm +/- 1%
+    c_f = new C0603
+    c_f.capacitance = 100nF +/- 10%
+    c_f.max_voltage = 16V
+    power.hv ~> r_pu ~> out.line
+    out.line ~> c_f ~> power.lv
+
+
+module NtcOnboard from NtcChannel:
+    ntc = new NTC_0603_10k
+    ntc.resistance = 10kohm +/- 1%
+    out.line ~> ntc ~> power.lv
+
+
+module NtcWired from NtcChannel:
+    """Wired NTC on a JST PH connector (coil / spare). 1k series for ESD."""
+    j = new JST_PH_2pin
+    r_esd = new R0603
+    r_esd.resistance = 1kohm +/- 1%
+    j.p1 ~> r_esd ~> out.line
+    j.p2 ~ power.lv
+
+
+module TempSense:
+    power = new ElectricPower
+    ntc_fet_a = new NtcOnboard
+    ntc_fet_b = new NtcOnboard
+    ntc_cap = new NtcOnboard
+    ntc_coil = new NtcWired
+    ntc_ambient = new NtcOnboard
+    ntc_spare = new NtcWired
+    ntc_fet_a.power ~ power
+    ntc_fet_b.power ~ power
+    ntc_cap.power ~ power
+    ntc_coil.power ~ power
+    ntc_ambient.power ~ power
+    ntc_spare.power ~ power

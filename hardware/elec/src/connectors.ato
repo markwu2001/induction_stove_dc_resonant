@@ -1,0 +1,45 @@
+"""Input power connector, fuse and mechanical holes (design-review section 8).
+
+Input: Amass XT90PW-M on the board (input <= 17 A) with an M5 bolt pair in
+parallel as an alternative (ring lugs to an XT90-S anti-spark pigtail).
+The primary 30 A fuse sits inline near the pack (review); the on-board ATO
+holder is a second, optional fuse position (bridge it with a solid link
+or fit a 30 A ATO fuse).
+"""
+
+import Electrical
+import ElectricPower
+
+from "parts/XT90PW_M/XT90PW_M.ato" import XT90PW_M
+from "parts/Stud_M5/Stud_M5.ato" import Stud_M5
+from "parts/FuseHolder_ATO/FuseHolder_ATO.ato" import FuseHolder_ATO
+from "parts/MountingHole_M3/MountingHole_M3.ato" import MountingHole_M3
+
+
+module PowerInput:
+    """Battery input -> fused positive (bat_fused) and ground."""
+    bat_fused = new Electrical       # after the fuse, before the input shunt
+    gnd = new Electrical
+
+    xt90 = new XT90PW_M
+    bolt_pos = new Stud_M5
+    bolt_neg = new Stud_M5
+    fuse = new FuseHolder_ATO
+
+    bat_raw = new Electrical
+    xt90.pos ~ bat_raw
+    bolt_pos.t ~ bat_raw
+    xt90.neg ~ gnd
+    bolt_neg.t ~ gnd
+    bat_raw ~ fuse.a
+    fuse.b ~ bat_fused
+
+
+module MountingHoles:
+    """6x M3 (3.2 mm), not connected to HV nets; 7 mm keep-out."""
+    h1 = new MountingHole_M3
+    h2 = new MountingHole_M3
+    h3 = new MountingHole_M3
+    h4 = new MountingHole_M3
+    h5 = new MountingHole_M3
+    h6 = new MountingHole_M3

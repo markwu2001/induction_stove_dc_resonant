@@ -1,0 +1,14 @@
+# atopile project: GaN full-bridge series-LC induction heater platform (v1)
+# Pinned to atopile 0.15.9 (latest on PyPI as of 2026-12-09; needs Python 3.14).
+requires-atopile: "^0.15.9"
+
+paths:
+  src: ./elec/src
+  layout: ./elec/layout
+
+builds:
+  default:
+    entry: elec/src/induction_heater.ato:InductionHeater
+  # variant: SMD C0G resonant array populated instead of TH film (same footprints)
+  c0g:
+    entry: elec/src/induction_heater.ato:InductionHeaterC0G

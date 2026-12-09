@@ -1,0 +1,108 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Current sensing (design-review section 5.2).
+
+CurrentSensor is the common slot: a conductor (ip_in -> ip_out) and an
+analog output referenced to the 3.3 V analog rail. Implementations:
+  - HallCurrentSensorACS37030  (leg A / leg B output current, +/-40 A, 5 MHz)
+  - CurrentTransformerSense    (1:100 tank CT, burden + 1.65 V bias)
+  - ShuntCurrentSenseINA241    (2 mOhm input shunt, gain 20)
+Every output has a ~5-10 MHz anti-alias RC on the power board side.
+"""
+
+import Electrical
+import ElectricPower
+import ElectricSignal
+
+from "parts/ACS37030LLZATR_040B3/ACS37030LLZATR_040B3.ato" import ACS37030LLZATR_040B3
+from "parts/PA1005_100NL/PA1005_100NL.ato" import PA1005_100NL
+from "parts/INA241A2IDDFR/INA241A2IDDFR.ato" import INA241A2IDDFR
+from "parts/R2512_Shunt3W/R2512_Shunt3W.ato" import R2512_Shunt3W
+from "common.ato" import AntiAliasRC
+from "parts/R0603/R0603.ato" import R0603
+from "parts/R1206/R1206.ato" import R1206
+from "parts/C0603/C0603.ato" import C0603
+
+
+module CurrentSensor:
+    """Abstract current-sense slot."""
+    ip_in = new Electrical
+    ip_out = new Electrical
+    out = new ElectricSignal
+    power = new ElectricPower        # 3.3 V analog supply / ADC reference
+    out.reference ~ power
+
+
+
+module HallCurrentSensorACS37030 from CurrentSensor:
+    """ACS37030LLZATR-040B3: 33 mV/A around VCC/2, +/-40 A, DC-5 MHz, 0.7 mOhm."""
+    u = new ACS37030LLZATR_040B3
+    u.IP_POS ~ ip_in
+    u.IP_NEG ~ ip_out
+    u.VCC ~ power.hv
+    u.GND ~ power.lv
+    c_vcc = new C0603
+    c_vcc.capacitance = 100nF +/- 10%
+    c_vcc.max_voltage = 16V
+    power.hv ~> c_vcc ~> power.lv
+
+    aa = new AntiAliasRC
+    u.VIOUT ~ aa.inp
+    aa.out ~ out
+    # sensor zero reference (VREF pin) exposed for differential/offset use
+    vref_out = new ElectricSignal
+    vref_out.line ~ u.VREF
+    vref_out.reference ~ power
+
+    # 36 A pk OCP trip must stay inside the 1.32 V half swing around VCC/2
+    # (36 A x 33 mV/A = 1.19 V; checked in protection.DacThresholds)
+    assert u.max_current >= 36A
+
+
+module CurrentTransformerSense from CurrentSensor:
+    """1:100 CT (PA1005.100NL) with 4.7 ohm burden, secondary biased at the
+    1.65 V mid reference (bias input, from an OPA2365 buffer)."""
+    bias = new ElectricSignal        # 1.65 V buffered mid reference
+    ct = new PA1005_100NL
+    ct.P1 ~ ip_in
+    ct.P2 ~ ip_out
+    r_burden = new R1206
+    r_burden.resistance = 4.7ohm +/- 1%
+    ct.S1 ~> r_burden ~> ct.S2
+    ct.S2 ~ bias.line
+    bias.reference ~ power
+
+    aa = new AntiAliasRC
+    ct.S1 ~ aa.inp
+    aa.out ~ out
+
+    # 20 A rms current limit = 28.3 A pk -> 0.283 A secondary -> 1.33 V pk on 4.7 ohm
+    assert 28.3A / 100 * r_burden.resistance <= 1.6V
+    assert ct.max_current >= 20A
+
+
+module ShuntCurrentSenseINA241 from CurrentSensor:
+    """2 mOhm high-side input shunt + INA241A2 (gain 20 V/V, -5..110 V CM).
+    Unidirectional: REF1/REF2 to GND. Kelvin-route IN+/IN- to the shunt pads."""
+    shunt = new R2512_Shunt3W
+    shunt.resistance = 2mohm +/- 1%
+    ip_in ~> shunt ~> ip_out
+
+    u = new INA241A2IDDFR
+    u.INP ~ ip_in
+    u.INN ~ ip_out
+    u.VS ~ power.hv
+    u.GND ~ power.lv
+    u.REF1 ~ power.lv
+    u.REF2 ~ power.lv
+    c_vs = new C0603
+    c_vs.capacitance = 100nF +/- 10%
+    c_vs.max_voltage = 16V
+    power.hv ~> c_vs ~> power.lv
+
+    aa = new AntiAliasRC
+    u.OUT ~ aa.inp
+    aa.out ~ out
+
+    # 16.8 A max input current -> 0.67 V; keep below the 3.3 V ADC range
+    assert shunt.resistance * 20 * 16.8A <= 3.0V
+    # dissipation 16.8 A^2 x 2 mOhm = 0.57 W in a 3 W part (R2512_Shunt3W)

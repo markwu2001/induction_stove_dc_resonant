@@ -1,0 +1,256 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""MCU module: STM32G474VBT6 (LQFP-100) on board, SWD header, 24 MHz HSE.
+
+The rest of the board sees only McuIfAnalog / McuIfDigital (function-named
+signals, docs/mcu-options.md section 3.2), so a different MCU module can be
+dropped in by writing another module with the same two interfaces.
+
+Pin map = docs/mcu-options.md section 2.1 (LQFP64 budget), carried over to
+the same port pins on LQFP-100; every function below was cross-checked
+against ST's STM32_open_pin_data STM32G474V(B-C-E)Tx.xml:
+
+  PWM_AH PC8  HRTIM1_CHE1   | i_leg_a PA1  ADC1_IN2 / COMP1_INP
+  PWM_AL PC9  HRTIM1_CHE2   | v_sw_a  PA7  ADC2_IN4 / COMP2_INP
+  PWM_BH PC6  HRTIM1_CHF1   | i_leg_b PB13 ADC3_IN5 / COMP5_INP
+  PWM_BL PC7  HRTIM1_CHF2   | v_sw_b  PB14 ADC4_IN4 / COMP7_INP
+  FLT_IN PA12 HRTIM1_FLT1   | i_tank  PA8  ADC5_IN1 and PB0 COMP4_INP
+  OC_LEGA PA11 COMP1_OUT    | v_cap   PC1  ADC1/2_IN7 / COMP3_INP
+  OC_LEGB PA9  COMP5_OUT    | i_in    PB11 ADC1/2_IN14 / COMP6_INP
+  OV_CAP  PB7  COMP3_OUT    | v_coil  PA6  ADC2_IN3
+  OC_IN   PA10 COMP6_OUT    | v_bus   PA0  ADC1/2_IN1 (analog watchdog)
+  FAN1 PB4 TIM3_CH1, FAN2 PB5 TIM3_CH2, TACH1 PB6 TIM4_CH1, TACH2 PD13 TIM4_CH2
+  NTC1..6: PC0, PC2, PC3, PA4, PB12, PB15
+  LPUART1 PA2/PA3 -> UART header (ST-LINK V3 VCP / USB-UART), USART1 PC4/PC5 = aux
+  DRV_ARM PC11, LATCH_RST PC12, LATCH_STAT PD2, LED PA5
+  SWD PA13/PA14, SWO PB3, NRST (PG10), BOOT0 (PB8) pulled down, HSE PF0/PF1
+"""
+
+import Electrical
+import ElectricPower
+import ElectricSignal
+import ElectricLogic
+
+from "interfaces.ato" import McuIfAnalog
+from "interfaces.ato" import McuIfDigital
+from "parts/STM32G474VBT6/STM32G474VBT6.ato" import STM32G474VBT6
+from "parts/Crystal_24MHz_3225/Crystal_24MHz_3225.ato" import Crystal_24MHz_3225
+from "parts/SWD_Header_2x05_1u27/SWD_Header_2x05_1u27.ato" import SWD_Header_2x05_1u27
+from "parts/Header_1x04_2u54/Header_1x04_2u54.ato" import Header_1x04_2u54
+from "parts/LED_0603/LED_0603.ato" import LED_0603
+from "parts/R0603/R0603.ato" import R0603
+from "parts/C0603/C0603.ato" import C0603
+from "parts/C0805/C0805.ato" import C0805
+
+
+module KickbackRC:
+    """ADC kick-back RC at the MCU pin (33 ohm / 470 pF, ~10 MHz)."""
+    inp = new ElectricSignal
+    to_pin = new Electrical
+    r = new R0603
+    c = new C0603
+    r.resistance = 33ohm +/- 1%
+    c.capacitance = 470pF +/- 5%
+    c.max_voltage = 16V
+    inp.line ~> r ~> to_pin
+    to_pin ~> c ~> inp.reference.lv
+
+
+module McuModule:
+    """Abstract MCU slot: the two MCU-IF interfaces + its supplies."""
+    ana = new McuIfAnalog
+    dig = new McuIfDigital
+    power_3v3 = new ElectricPower    # digital supply in
+    power_3v3a = new ElectricPower   # analog supply in (VDDA / VREF+)
+
+
+module McuStm32g474 from McuModule:
+    u = new STM32G474VBT6
+
+    # ---------------- power ----------------
+    u.VDD ~ power_3v3.hv
+    u.VBAT ~ power_3v3.hv
+    u.VSS ~ power_3v3.lv
+    u.VDDA ~ power_3v3a.hv
+    u.VREFP ~ power_3v3a.hv
+    u.VSSA ~ power_3v3a.lv
+    power_3v3.lv ~ power_3v3a.lv
+    dig.power_3v3 ~ power_3v3
+    ana.vref ~ power_3v3a
+
+    c_vdd = new C0603[6]
+    c_vdd[0].capacitance = 100nF +/- 10%
+    c_vdd[1].capacitance = 100nF +/- 10%
+    c_vdd[2].capacitance = 100nF +/- 10%
+    c_vdd[3].capacitance = 100nF +/- 10%
+    c_vdd[4].capacitance = 100nF +/- 10%
+    c_vdd[5].capacitance = 100nF +/- 10%
+    power_3v3.hv ~> c_vdd[0] ~> power_3v3.lv
+    power_3v3.hv ~> c_vdd[1] ~> power_3v3.lv
+    power_3v3.hv ~> c_vdd[2] ~> power_3v3.lv
+    power_3v3.hv ~> c_vdd[3] ~> power_3v3.lv
+    power_3v3.hv ~> c_vdd[4] ~> power_3v3.lv
+    power_3v3.hv ~> c_vdd[5] ~> power_3v3.lv
+    c_bulk = new C0805
+    c_bulk.capacitance = 4.7uF +/- 10%
+    c_bulk.max_voltage = 10V
+    power_3v3.hv ~> c_bulk ~> power_3v3.lv
+    c_vdda = new C0805
+    c_vdda.capacitance = 1uF +/- 10%
+    c_vdda.max_voltage = 10V
+    c_vdda_hf = new C0603
+    c_vdda_hf.capacitance = 100nF +/- 10%
+    c_vref = new C0805
+    c_vref.capacitance = 1uF +/- 10%
+    c_vref.max_voltage = 10V
+    c_vref_hf = new C0603
+    c_vref_hf.capacitance = 100nF +/- 10%
+    power_3v3a.hv ~> c_vdda ~> power_3v3a.lv
+    power_3v3a.hv ~> c_vdda_hf ~> power_3v3a.lv
+    power_3v3a.hv ~> c_vref ~> power_3v3a.lv
+    power_3v3a.hv ~> c_vref_hf ~> power_3v3a.lv
+
+    # ---------------- clock, reset, boot ----------------
+    xtal = new Crystal_24MHz_3225
+    xtal.X1 ~ u.PF0
+    xtal.X2 ~ u.PF1
+    xtal.GND ~ power_3v3.lv
+    c_x1 = new C0603
+    c_x2 = new C0603
+    c_x1.capacitance = 12pF +/- 5%
+    c_x2.capacitance = 12pF +/- 5%
+    u.PF0 ~> c_x1 ~> power_3v3.lv
+    u.PF1 ~> c_x2 ~> power_3v3.lv
+
+    c_nrst = new C0603
+    c_nrst.capacitance = 100nF +/- 10%
+    u.NRST ~> c_nrst ~> power_3v3.lv
+    r_boot0 = new R0603
+    r_boot0.resistance = 10kohm +/- 5%
+    u.PB8_BOOT0 ~> r_boot0 ~> power_3v3.lv
+
+    # ---------------- debug + UART ----------------
+    swd = new SWD_Header_2x05_1u27
+    swd.VTREF ~ power_3v3.hv
+    swd.GND ~ power_3v3.lv
+    swd.GNDDETECT ~ power_3v3.lv
+    swd.SWDIO ~ u.PA13
+    swd.SWCLK ~ u.PA14
+    swd.SWO ~ u.PB3
+    swd.NRESET ~ u.NRST
+
+    uart = new Header_1x04_2u54      # 1 GND, 2 TX (PA2), 3 RX (PA3), 4 3V3 ref
+    uart.p1 ~ power_3v3.lv
+    uart.p2 ~ u.PA2
+    uart.p3 ~ u.PA3
+    uart.p4 ~ power_3v3.hv
+
+    led = new LED_0603
+    r_led = new R0603
+    r_led.resistance = 1kohm +/- 5%
+    u.PA5 ~> r_led ~> led.A
+    led.K ~ power_3v3.lv
+
+    # ---------------- PWM (HRTIM E/F) ----------------
+    # 100 ohm series at the module (mcu-options 3.2); pull-downs sit at the drivers
+    r_pwm = new R0603[4]
+    r_pwm[0].resistance = 100ohm +/- 5%
+    r_pwm[1].resistance = 100ohm +/- 5%
+    r_pwm[2].resistance = 100ohm +/- 5%
+    r_pwm[3].resistance = 100ohm +/- 5%
+    u.PC8 ~> r_pwm[0] ~> dig.pwm_ah.line
+    u.PC9 ~> r_pwm[1] ~> dig.pwm_al.line
+    u.PC6 ~> r_pwm[2] ~> dig.pwm_bh.line
+    u.PC7 ~> r_pwm[3] ~> dig.pwm_bl.line
+
+    # ---------------- protection / misc digital ----------------
+    u.PA12 ~ dig.flt_in.line
+    u.PA11 ~ dig.oc_leg_a.line
+    u.PA9 ~ dig.oc_leg_b.line
+    u.PB7 ~ dig.ov_cap.line
+    u.PA10 ~ dig.oc_in.line
+    u.PC11 ~ dig.drv_arm.line
+    u.PC12 ~ dig.latch_rst.line
+    u.PD2 ~ dig.latch_stat.line
+    u.PB4 ~ dig.fan1_pwm.line
+    u.PB5 ~ dig.fan2_pwm.line
+    u.PB6 ~ dig.tach1.line
+    u.PD13 ~ dig.tach2.line
+    u.PC4 ~ dig.aux_tx.line
+    u.PC5 ~ dig.aux_rx.line
+
+    # ---------------- analog (kick-back RC at each pin) ----------------
+    kb_i_leg_a = new KickbackRC
+    kb_v_sw_a = new KickbackRC
+    kb_i_leg_b = new KickbackRC
+    kb_v_sw_b = new KickbackRC
+    kb_i_tank_adc = new KickbackRC
+    kb_i_tank_comp = new KickbackRC
+    kb_v_cap = new KickbackRC
+    kb_i_in = new KickbackRC
+    kb_v_coil = new KickbackRC
+    kb_v_bus = new KickbackRC
+    ana.i_leg_a ~ kb_i_leg_a.inp
+    ana.v_sw_a ~ kb_v_sw_a.inp
+    ana.i_leg_b ~ kb_i_leg_b.inp
+    ana.v_sw_b ~ kb_v_sw_b.inp
+    ana.i_tank ~ kb_i_tank_adc.inp
+    ana.i_tank ~ kb_i_tank_comp.inp
+    ana.v_cap ~ kb_v_cap.inp
+    ana.i_in ~ kb_i_in.inp
+    ana.v_coil ~ kb_v_coil.inp
+    ana.v_bus ~ kb_v_bus.inp
+    kb_i_leg_a.to_pin ~ u.PA1
+    kb_v_sw_a.to_pin ~ u.PA7
+    kb_i_leg_b.to_pin ~ u.PB13
+    kb_v_sw_b.to_pin ~ u.PB14
+    kb_i_tank_adc.to_pin ~ u.PA8
+    kb_i_tank_comp.to_pin ~ u.PB0
+    kb_v_cap.to_pin ~ u.PC1
+    kb_i_in.to_pin ~ u.PB11
+    kb_v_coil.to_pin ~ u.PA6
+    kb_v_bus.to_pin ~ u.PA0
+
+    # NTCs (slow, already filtered at the channel)
+    u.PC0 ~ ana.ntc1.line
+    u.PC2 ~ ana.ntc2.line
+    u.PC3 ~ ana.ntc3.line
+    u.PA4 ~ ana.ntc4.line
+    u.PB12 ~ ana.ntc5.line
+    u.PB15 ~ ana.ntc6.line
+
+    # references
+    ana.i_leg_a.reference ~ power_3v3a
+    ana.i_leg_b.reference ~ power_3v3a
+    ana.i_tank.reference ~ power_3v3a
+    ana.v_sw_a.reference ~ power_3v3a
+    ana.v_sw_b.reference ~ power_3v3a
+    ana.v_cap.reference ~ power_3v3a
+    ana.v_coil.reference ~ power_3v3a
+    ana.v_bus.reference ~ power_3v3a
+    ana.i_in.reference ~ power_3v3a
+    ana.ntc1.reference ~ power_3v3a
+    ana.ntc2.reference ~ power_3v3a
+    ana.ntc3.reference ~ power_3v3a
+    ana.ntc4.reference ~ power_3v3a
+    ana.ntc5.reference ~ power_3v3a
+    ana.ntc6.reference ~ power_3v3a
+    dig.pwm_ah.reference ~ power_3v3
+    dig.pwm_al.reference ~ power_3v3
+    dig.pwm_bh.reference ~ power_3v3
+    dig.pwm_bl.reference ~ power_3v3
+    dig.flt_in.reference ~ power_3v3
+    dig.oc_leg_a.reference ~ power_3v3
+    dig.oc_leg_b.reference ~ power_3v3
+    dig.ov_cap.reference ~ power_3v3
+    dig.oc_in.reference ~ power_3v3
+    dig.drv_arm.reference ~ power_3v3
+    dig.latch_rst.reference ~ power_3v3
+    dig.latch_stat.reference ~ power_3v3
+    dig.fan1_pwm.reference ~ power_3v3
+    dig.fan2_pwm.reference ~ power_3v3
+    dig.tach1.reference ~ power_3v3
+    dig.tach2.reference ~ power_3v3
+    dig.aux_tx.reference ~ power_3v3
+    dig.aux_rx.reference ~ power_3v3
+
+    assert power_3v3a.voltage within 3.0V to 3.6V

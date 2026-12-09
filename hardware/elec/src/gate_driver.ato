@@ -1,0 +1,99 @@
+#pragma experiment("FOR_LOOP")
+#pragma experiment("BRIDGE_CONNECT")
+"""Gate driver slot + STDRIVEG600 implementation (design-review D4, section 4.2)."""
+
+import Electrical
+import ElectricPower
+import ElectricLogic
+
+from "parts/STDRIVEG600/STDRIVEG600.ato" import STDRIVEG600
+from "parts/R0603/R0603.ato" import R0603
+from "parts/C0603/C0603.ato" import C0603
+from "parts/C0805/C0805.ato" import C0805
+from "parts/D_Schottky_200V_SOD123/D_Schottky_200V_SOD123.ato" import D_Schottky_200V_SOD123
+from "parts/D_Zener_5V6_SOD323/D_Zener_5V6_SOD323.ato" import D_Zener_5V6_SOD323
+
+
+module GateDriver:
+    """Abstract half-bridge GaN gate driver. Implementations: GateDriverSTDRIVEG600
+    (v1); LMG1210 / STDRIVEG211 can be added with the same ports."""
+    hin = new ElectricLogic
+    lin = new ElectricLogic
+    enable = new ElectricLogic       # high = run
+    vdd = new ElectricPower          # gate rail 5.0-5.3 V, lv = power ground
+    hs_gate = new Electrical
+    hs_kelvin = new Electrical       # HS kelvin source (= switch node)
+    ls_gate = new Electrical
+    ls_kelvin = new Electrical       # LS kelvin source (= power ground at driver)
+    sw = new Electrical              # switch node
+
+    # EPC VGS max is 6 V (-4 V min)
+    assert vdd.voltage within 4.8V to 5.5V
+
+
+module GateDriverSTDRIVEG600 from GateDriver:
+    """STDRIVEG600 with external bootstrap (200 V Schottky + 2 ohm) and a 5.6 V
+    zener clamp across the boot cap (keeps HS VGS <= 6 V while the GaN
+    reverse-conducts in dead time). Split R_on / R_off gate resistors.
+
+    TODO: STDRIVEG600 pin numbers are placeholders; verify the datasheet
+    (VCC range and UVLO at 5.2 V, SD polarity). Driver within 5 mm of FETs."""
+    u = new STDRIVEG600
+
+    # supply + decoupling
+    u.VCC ~ vdd.hv
+    u.GND ~ vdd.lv
+    u.PGND ~ vdd.lv
+    c_vcc = new C0805
+    c_vcc.capacitance = 1uF +/- 10%
+    c_vcc.max_voltage = 16V
+    vdd.hv ~> c_vcc ~> vdd.lv
+    c_vcc_hf = new C0603
+    c_vcc_hf.capacitance = 100nF +/- 10%
+    c_vcc_hf.max_voltage = 16V
+    vdd.hv ~> c_vcc_hf ~> vdd.lv
+
+    # logic inputs with pull-downs (safe when the MCU is absent / in reset)
+    u.HIN ~ hin.line
+    u.LIN ~ lin.line
+    u.SD_N ~ enable.line
+    pd = new R0603[3]
+    for r in pd:
+        r.resistance = 10kohm +/- 5%
+    hin.line ~> pd[0] ~> vdd.lv
+    lin.line ~> pd[1] ~> vdd.lv
+    enable.line ~> pd[2] ~> vdd.lv
+
+    # low side gate: R_on ~3.3 ohm, R_off ~1 ohm (review: 2-5 / 0-1 ohm)
+    r_ls_on = new R0603
+    r_ls_on.resistance = 3.3ohm +/- 5%
+    r_ls_off = new R0603
+    r_ls_off.resistance = 1ohm +/- 5%
+    u.LVG_ON ~> r_ls_on ~> ls_gate
+    u.LVG_OFF ~> r_ls_off ~> ls_gate
+    ls_kelvin ~ u.PGND
+
+    # high side gate
+    r_hs_on = new R0603
+    r_hs_on.resistance = 3.3ohm +/- 5%
+    r_hs_off = new R0603
+    r_hs_off.resistance = 1ohm +/- 5%
+    u.HVG_ON ~> r_hs_on ~> hs_gate
+    u.HVG_OFF ~> r_hs_off ~> hs_gate
+    u.OUT ~ sw
+    hs_kelvin ~ sw
+
+    # bootstrap: VDD -> 2 ohm -> 200 V Schottky -> BOOT; C_boot BOOT-OUT; 5.6 V zener clamp
+    r_boot = new R0603
+    r_boot.resistance = 2.2ohm +/- 5%
+    d_boot = new D_Schottky_200V_SOD123
+    vdd.hv ~ r_boot.unnamed[0]
+    r_boot.unnamed[1] ~ d_boot.A
+    d_boot.K ~ u.BOOT
+    c_boot = new C0603
+    c_boot.capacitance = 220nF +/- 10%
+    c_boot.max_voltage = 25V
+    u.BOOT ~> c_boot ~> u.OUT
+    z_clamp = new D_Zener_5V6_SOD323
+    z_clamp.K ~ u.BOOT
+    z_clamp.A ~ u.OUT

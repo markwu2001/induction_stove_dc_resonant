@@ -1,0 +1,22 @@
+#pragma experiment("BRIDGE_CONNECT")
+"""Small shared building blocks."""
+
+import Electrical
+import ElectricSignal
+
+from "parts/R0603/R0603.ato" import R0603
+from "parts/C0603/C0603.ato" import C0603
+
+
+module AntiAliasRC:
+    """Series R + shunt C in front of an ADC/COMP input.
+    Default 100 ohm / 220 pF = 7.2 MHz (review: 5-10 MHz anti-alias at the board side)."""
+    inp = new Electrical
+    out = new ElectricSignal
+    r = new R0603
+    c = new C0603
+    r.resistance = 100ohm +/- 1%
+    c.capacitance = 220pF +/- 5%
+    c.max_voltage = 16V
+    inp ~> r ~> out.line
+    out.line ~> c ~> out.reference.lv
