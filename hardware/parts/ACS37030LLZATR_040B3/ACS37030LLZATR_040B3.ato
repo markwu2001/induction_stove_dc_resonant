@@ -8,8 +8,8 @@ import has_designator_prefix
 component ACS37030LLZATR_040B3:
     """+/-40 A 5 MHz Hall current sensor, 33 mV/A, 3.3 V
 
-    TODO: FOOTPRINT AND PIN NUMBERS ARE PLACEHOLDERS. Use Allegro's LZ package drawing. 065B3 (LCSC C24075908) is pin-compatible."""
-    trait is_atomic_part<manufacturer="Allegro MicroSystems", partnumber="ACS37030LLZATR-040B3", footprint="Allegro_ACS37030_LZ_PLACEHOLDER.kicad_mod", symbol="ACS37030LLZATR_040B3.kicad_sym">
+    TODO: Pinout (ACS37030-32 datasheet terminal list: 1 IP+, 2 IP-, 3 GND, 4 VREF/FAULT, 5 VOUT, 6 VDD) and LZ 'PCB Layout Reference View' land pattern from the Allegro datasheet (preliminary drawing DWG-0000385; 'for reference only'). 065B3 (LCSC C24075908) is pin-compatible."""
+    trait is_atomic_part<manufacturer="Allegro MicroSystems", partnumber="ACS37030LLZATR-040B3", footprint="Allegro_ACS37030_LZ.kicad_mod", symbol="ACS37030LLZATR_040B3.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C22406095", manufacturer="Allegro MicroSystems", partno="ACS37030LLZATR-040B3">
     trait has_designator_prefix<prefix="U">
 

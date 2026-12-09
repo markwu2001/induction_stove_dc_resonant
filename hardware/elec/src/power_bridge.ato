@@ -37,11 +37,10 @@ module HalfBridgeLeg:
     q_ls.D ~ sw
     q_ls.S ~ hv.lv
 
-    # gate drive (Kelvin source to driver)
+    # gate drive. The EPC2305 has no Kelvin pad: the driver return (hs_kelvin = SW,
+    # ls_kelvin = PGND) is made with a via next to source pad 2 (EPC layout note).
     q_hs.G ~ driver.hs_gate
-    q_hs.SK ~ driver.hs_kelvin
     q_ls.G ~ driver.ls_gate
-    q_ls.SK ~ driver.ls_kelvin
     driver.sw ~ sw
     driver.vdd ~ gate_vdd
     driver.hin ~ ctrl.hin

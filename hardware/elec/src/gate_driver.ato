@@ -36,13 +36,19 @@ module GateDriverSTDRIVEG600 from GateDriver:
     zener clamp across the boot cap (keeps HS VGS <= 6 V while the GaN
     reverse-conducts in dead time). Split R_on / R_off gate resistors.
 
-    TODO: STDRIVEG600 pin numbers are placeholders; verify the datasheet
-    (VCC range and UVLO at 5.2 V, SD polarity). Driver within 5 mm of FETs."""
+    Verified against DS13548 Rev 1: VCC/PVCC 4.75-20 V (UVLO on 4.2-4.75 V, so
+    5.2 V is inside the range), SD/OD active low with a 330 kohm internal
+    pull-down, LIN/HIN active high, internal bootstrap diode (140 ohm). BOOT-OUT
+    must be >= 5 V for the high side to propagate (datasheet 5.4.2), hence the
+    low-drop external Schottky + 5.6 V clamp. SD/OD is also an open-drain
+    over-temperature output (10 ohm, 40 mA), so the shared DRV_EN net is
+    driven through a 1 kohm series resistor per driver. Driver within 5 mm of FETs."""
     u = new STDRIVEG600
 
     # supply + decoupling
     u.VCC ~ vdd.hv
-    u.GND ~ vdd.lv
+    u.PVCC ~ vdd.hv
+    u.SGND ~ vdd.lv
     u.PGND ~ vdd.lv
     c_vcc = new C0805
     c_vcc.capacitance = 1uF +/- 10%
@@ -56,21 +62,23 @@ module GateDriverSTDRIVEG600 from GateDriver:
     # logic inputs with pull-downs (safe when the MCU is absent / in reset)
     u.HIN ~ hin.line
     u.LIN ~ lin.line
-    u.SD_N ~ enable.line
+    r_sd = new R0603                 # isolates the shared DRV_EN from the open-drain OT output
+    r_sd.resistance = 1kohm +/- 5%
+    enable.line ~> r_sd ~> u.SD_OD
     pd = new R0603[3]
     for r in pd:
         r.resistance = 10kohm +/- 5%
     hin.line ~> pd[0] ~> vdd.lv
     lin.line ~> pd[1] ~> vdd.lv
-    enable.line ~> pd[2] ~> vdd.lv
+    u.SD_OD ~> pd[2] ~> vdd.lv
 
     # low side gate: R_on ~3.3 ohm, R_off ~1 ohm (review: 2-5 / 0-1 ohm)
     r_ls_on = new R0603
     r_ls_on.resistance = 3.3ohm +/- 5%
     r_ls_off = new R0603
     r_ls_off.resistance = 1ohm +/- 5%
-    u.LVG_ON ~> r_ls_on ~> ls_gate
-    u.LVG_OFF ~> r_ls_off ~> ls_gate
+    u.LON ~> r_ls_on ~> ls_gate
+    u.LOFF ~> r_ls_off ~> ls_gate
     ls_kelvin ~ u.PGND
 
     # high side gate
@@ -78,8 +86,8 @@ module GateDriverSTDRIVEG600 from GateDriver:
     r_hs_on.resistance = 3.3ohm +/- 5%
     r_hs_off = new R0603
     r_hs_off.resistance = 1ohm +/- 5%
-    u.HVG_ON ~> r_hs_on ~> hs_gate
-    u.HVG_OFF ~> r_hs_off ~> hs_gate
+    u.HON ~> r_hs_on ~> hs_gate
+    u.HOFF ~> r_hs_off ~> hs_gate
     u.OUT ~ sw
     hs_kelvin ~ sw
 

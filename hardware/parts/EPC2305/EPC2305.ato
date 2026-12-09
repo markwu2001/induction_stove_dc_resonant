@@ -8,8 +8,8 @@ import has_designator_prefix
 component EPC2305:
     """150 V 2.2/3.0 mOhm eGaN FET, 3x5 mm QFN
 
-    TODO: FOOTPRINT IS A PLACEHOLDER (4 pads: G, Kelvin S, S, D). Replace with EPC's EPC2305 land pattern (EPC90142 layout) before layout."""
-    trait is_atomic_part<manufacturer="EPC", partnumber="EPC2305", footprint="EPC2305_QFN_3x5mm_PLACEHOLDER.kicad_mod", symbol="EPC2305.kicad_sym">
+    TODO: Pinout and land pattern from EPC2305 datasheet v1.3 (19 Jun 2026): 7 pads, 1=G, 2/4/6=S, 3/5/7=D, NO Kelvin pad (Kelvin = via next to source pad 2). Mask/paste openings per the datasheet drawings, read off the drawings by hand: compare with EPC's Altium library / EPC90143 before ordering."""
+    trait is_atomic_part<manufacturer="EPC", partnumber="EPC2305", footprint="EPC2305_QFN_3x5mm.kicad_mod", symbol="EPC2305.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="NONE", manufacturer="EPC", partno="EPC2305">
     trait has_designator_prefix<prefix="Q">
 
@@ -17,6 +17,9 @@ component EPC2305:
     max_drain_source_voltage = 150V
 
     signal G ~ pin 1
-    signal SK ~ pin 2
-    signal S ~ pin 3
-    signal D ~ pin 4
+    signal S ~ pin 2
+    signal D ~ pin 3
+    S ~ pin 4
+    D ~ pin 5
+    S ~ pin 6
+    D ~ pin 7

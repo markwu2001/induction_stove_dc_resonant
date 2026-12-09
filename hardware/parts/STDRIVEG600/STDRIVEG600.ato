@@ -8,24 +8,24 @@ import has_designator_prefix
 component STDRIVEG600:
     """600 V half-bridge gate driver for GaN, SO-16
 
-    TODO: PIN NUMBERS ARE PLACEHOLDERS (datasheet not readable in this session). Verify pinout, split on/off outputs, SD polarity and VCC/UVLO at 5.2 V against the ST datasheet."""
+    TODO: Pinout verified against DS13548 Rev 1 (June 2021) Table 1, SO-16. SD_OD is active LOW and is also an open-drain over-temperature output (10 ohm, ~40 mA sink). VCC and PVCC are separate pins (tie both to 5.2 V). Internal bootstrap diode (140 ohm)."""
     trait is_atomic_part<manufacturer="STMicroelectronics", partnumber="STDRIVEG600", footprint="SOIC-16_3.9x9.9mm_P1.27mm.kicad_mod", symbol="STDRIVEG600.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="NONE", manufacturer="STMicroelectronics", partno="STDRIVEG600">
     trait has_designator_prefix<prefix="U">
 
     signal LIN ~ pin 1
-    signal HIN ~ pin 2
-    signal SD_N ~ pin 3
+    signal SD_OD ~ pin 2
+    signal HIN ~ pin 3
     signal VCC ~ pin 4
-    signal GND ~ pin 5
-    signal PGND ~ pin 6
-    signal LVG_OFF ~ pin 7
-    signal LVG_ON ~ pin 8
-    signal NC1 ~ pin 9
-    signal NC2 ~ pin 10
-    signal NC3 ~ pin 11
-    signal OUT ~ pin 12
-    signal HVG_OFF ~ pin 13
-    signal HVG_ON ~ pin 14
-    signal BOOT ~ pin 15
-    signal NC4 ~ pin 16
+    signal PVCC ~ pin 5
+    signal NC1 ~ pin 6
+    signal SGND ~ pin 7
+    signal NC2 ~ pin 8
+    signal PGND ~ pin 9
+    signal LOFF ~ pin 10
+    signal LON ~ pin 11
+    signal NC3 ~ pin 12
+    signal OUT ~ pin 13
+    signal HOFF ~ pin 14
+    signal HON ~ pin 15
+    signal BOOT ~ pin 16

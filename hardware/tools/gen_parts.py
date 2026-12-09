@@ -183,10 +183,10 @@ P.append(
 P.append(
     Part(
         "EPC2305", "EPC", "EPC2305", "150 V 2.2/3.0 mOhm eGaN FET, 3x5 mm QFN",
-        "Q", "CUSTOM:epc2305_placeholder",
-        pins=[("1", "G"), ("2", "SK"), ("3", "S"), ("4", "D")],
+        "Q", "CUSTOM:epc2305",
+        pins=[("1", "G"), ("2", "S"), ("3", "D"), ("4", "S"), ("5", "D"), ("6", "S"), ("7", "D")],
         params=["max_drain_source_voltage: V", "max_drain_source_voltage = 150V"],
-        todo="FOOTPRINT IS A PLACEHOLDER (4 pads: G, Kelvin S, S, D). Replace with EPC's EPC2305 land pattern (EPC90142 layout) before layout.",
+        todo="Pinout and land pattern from EPC2305 datasheet v1.3 (19 Jun 2026): 7 pads, 1=G, 2/4/6=S, 3/5/7=D, NO Kelvin pad (Kelvin = via next to source pad 2). Mask/paste openings per the datasheet drawings, read off the drawings by hand: compare with EPC's Altium library / EPC90143 before ordering.",
     )
 )
 P.append(
@@ -195,31 +195,31 @@ P.append(
         "600 V half-bridge gate driver for GaN, SO-16", "U",
         "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
         pins=[
-            ("1", "LIN"), ("2", "HIN"), ("3", "SD_N"), ("4", "VCC"), ("5", "GND"),
-            ("6", "PGND"), ("7", "LVG_OFF"), ("8", "LVG_ON"), ("9", "NC1"), ("10", "NC2"),
-            ("11", "NC3"), ("12", "OUT"), ("13", "HVG_OFF"), ("14", "HVG_ON"),
-            ("15", "BOOT"), ("16", "NC4"),
+            ("1", "LIN"), ("2", "SD_OD"), ("3", "HIN"), ("4", "VCC"), ("5", "PVCC"),
+            ("6", "NC1"), ("7", "SGND"), ("8", "NC2"), ("9", "PGND"), ("10", "LOFF"),
+            ("11", "LON"), ("12", "NC3"), ("13", "OUT"), ("14", "HOFF"),
+            ("15", "HON"), ("16", "BOOT"),
         ],
-        todo="PIN NUMBERS ARE PLACEHOLDERS (datasheet not readable in this session). Verify pinout, split on/off outputs, SD polarity and VCC/UVLO at 5.2 V against the ST datasheet.",
+        todo="Pinout verified against DS13548 Rev 1 (June 2021) Table 1, SO-16. SD_OD is active LOW and is also an open-drain over-temperature output (10 ohm, ~40 mA sink). VCC and PVCC are separate pins (tie both to 5.2 V). Internal bootstrap diode (140 ohm).",
     )
 )
 P.append(
     Part(
         "ACS37030LLZATR_040B3", "Allegro MicroSystems", "ACS37030LLZATR-040B3",
         "+/-40 A 5 MHz Hall current sensor, 33 mV/A, 3.3 V", "U",
-        "CUSTOM:acs37030_placeholder", lcsc="C22406095",
+        "CUSTOM:acs37030_lz", lcsc="C22406095",
         pins=[("1", "IP_POS"), ("2", "IP_NEG"), ("3", "GND"), ("4", "VREF"), ("5", "VIOUT"), ("6", "VCC")],
         params=["transimpedance: ohm", "transimpedance = 33mohm", "max_current: A", "max_current = 40A"],
-        todo="FOOTPRINT AND PIN NUMBERS ARE PLACEHOLDERS. Use Allegro's LZ package drawing. 065B3 (LCSC C24075908) is pin-compatible.",
+        todo="Pinout (ACS37030-32 datasheet terminal list: 1 IP+, 2 IP-, 3 GND, 4 VREF/FAULT, 5 VOUT, 6 VDD) and LZ 'PCB Layout Reference View' land pattern from the Allegro datasheet (preliminary drawing DWG-0000385; 'for reference only'). 065B3 (LCSC C24075908) is pin-compatible.",
     )
 )
 P.append(
     Part(
         "PA1005_100NL", "Pulse Electronics", "PA1005.100NL",
-        "1:100 current-sense transformer, 20 A", "T", "CUSTOM:ct_placeholder",
-        pins=[("1", "P1"), ("2", "P2"), ("3", "S1"), ("4", "S2")],
+        "1:100 current-sense transformer, 20 A", "T", "CUSTOM:pa1005",
+        pins=[("1", "S1"), ("2", "NC1"), ("3", "S2"), ("4", "NC2"), ("5", "NC3"), ("6", "NC4"), ("7", "P2"), ("8", "P1")],
         params=["max_current: A", "max_current = 20A"],
-        todo="FOOTPRINT AND PIN NUMBERS ARE PLACEHOLDERS. Alt: Eaton ECST1V0805-1100-R (spec unverified).",
+        todo="Pins from Pulse SPM2007_58 (02/19): primary 8-7, secondary 1-3 (dots on 8 and 1); pins 2,4,5,6 unused. 1:100, 20 A, 2 mH min, 0.75 mOhm primary, 5500 Vrms hipot. Pad layout transcribed by hand from a non-to-scale drawing: verify against the Pulse/LCSC footprint before ordering.",
     )
 )
 P.append(
@@ -448,39 +448,89 @@ def fp_film_multipitch(name):
     return "\n".join(L) + "\n)\n"
 
 
+def _cu(num, x, y, w, h):
+    """copper-only SMD pad (mask/paste handled by separate aperture pads)"""
+    return f'\t(pad "{num}" smd rect (at {x:.3f} {y:.3f}) (size {w:.3f} {h:.3f}) (layers "F.Cu"))'
+
+
+def _mask(x, y, w, h):
+    return f'\t(pad "" smd rect (at {x:.3f} {y:.3f}) (size {w:.3f} {h:.3f}) (layers "F.Mask"))'
+
+
+def _paste(x, y, w, h):
+    return f'\t(pad "" smd rect (at {x:.3f} {y:.3f}) (size {w:.3f} {h:.3f}) (layers "F.Paste"))'
+
+
 def fp_epc2305(name):
-    L = _fp_header(name, "PLACEHOLDER for EPC2305 3x5 mm QFN - replace with EPC land pattern", True)
-    L += [_smd("1", -1.05, -2.2, 0.5, 0.45), _smd("2", -0.35, -2.2, 0.5, 0.45)]
-    L += [_smd("3", 0.0, -0.9, 2.6, 1.6), _smd("4", 0.0, 1.35, 2.6, 2.2)]
-    L += [_rect("F.Fab", -1.5, -2.5, 1.5, 2.5, 0.1), _rect("F.CrtYd", -1.8, -2.8, 1.8, 2.8, 0.05)]
-    L += [_text("F.Fab", "PLACEHOLDER", 0, 0), _text("F.SilkS", "G", -1.05, -3.0)]
+    """EPC2305 datasheet v1.3 p.12-13: copper pads, solder-mask-defined openings,
+    stencil openings. Datasheet y is up; KiCad y is down (y = -y_up).
+    Gate (pad 1) is at the top-left in the datasheet view."""
+    L = _fp_header(name, "EPC2305 3x5 mm QFN (7 pads), land pattern per EPC datasheet v1.3", True)
+    # copper (p.13): (num, x, y_up, w, h)
+    cu = [
+        ("1", -2.414, 1.222, 1.028, 1.15), ("2", -2.414, -0.658, 1.028, 2.29),
+        ("3", -1.275, 0, 0.45, 3.6), ("4", -0.425, 0, 0.45, 3.6),
+        ("5", 0.425, 0, 0.45, 3.6), ("6", 1.275, 0, 0.45, 3.6),
+        ("7", 2.414, 0, 1.028, 3.6),
+    ]
+    for n, x, yu, w, h in cu:
+        L.append(_cu(n, x, -yu, w, h))
+    # solder mask openings (p.12 land pattern, mask defined)
+    for x in (-1.275, -0.425, 0.425, 1.275):
+        L.append(_mask(x, 0, 0.30, 3.40))
+    L.append(_mask(2.175, 0, 0.40, 3.40))              # pad 7 bump strip
+    L.append(_mask(-2.175, -1.207, 0.40, 0.985))       # gate bump
+    L.append(_mask(-2.175, 0.650, 0.40, 2.10))         # pad 2 bump strip (y_up -1.70..0.40)
+    for yu in (0.975, 0.325, -0.325, -0.975):          # side-wettable flank teeth, pad 7
+        L.append(_mask(2.3375, -yu, 0.725, 0.37))
+    for yu in (0.975, 0.225, -0.325, -0.975):          # flank teeth, gate + pad 2
+        L.append(_mask(-2.3375, -yu, 0.725, 0.37))
+    # stencil openings (p.12)
+    for x in (-1.275, -0.425, 0.425, 1.275):
+        for yu in (0.9, -0.9):
+            L.append(_paste(x, -yu, 0.40, 1.60))
+    for yu in (0.9, -0.9):
+        L.append(_paste(2.143, -yu, 0.435, 1.60))
+    L.append(_paste(-2.090, -1.222, 0.54, 1.035))
+    for yu in (-0.1215, -1.1945):
+        L.append(_paste(-2.090, -yu, 0.535, 0.973))
+    L += [_rect("F.Fab", -2.5, -1.5, 2.5, 1.5, 0.1), _rect("F.CrtYd", -3.2, -2.2, 3.2, 2.2, 0.05)]
+    L += [_text("F.Fab", "EPC2305", 0, 0), '\t(fp_circle (center -3.3 -1.7) (end -3.15 -1.7) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
     return "\n".join(L) + "\n)\n"
 
 
 def fp_acs37030(name):
-    L = _fp_header(name, "PLACEHOLDER for Allegro ACS37030 LZ package - replace with Allegro drawing", True)
-    L += [_smd("1", -2.6, -0.95, 1.6, 1.4), _smd("2", -2.6, 0.95, 1.6, 1.4)]
-    for i, y in zip(range(3, 7), (-1.905, -0.635, 0.635, 1.905)):
-        L.append(_smd(str(i), 2.6, y, 1.5, 0.6))
-    L += [_rect("F.Fab", -1.95, -2.45, 1.95, 2.45, 0.1), _rect("F.CrtYd", -3.7, -2.8, 3.6, 2.8, 0.05)]
-    L += [_text("F.Fab", "PLACEHOLDER", 0, 0)]
+    """Allegro ACS37030 LZ custom 6-pin SOIC, 'PCB Layout Reference View'.
+    Orientation = branding view: pin 1 bottom-left, counter-clockwise."""
+    L = _fp_header(name, "Allegro ACS37030 LZ 6-pin custom SOIC; land pattern per Allegro reference view", True)
+    L += [_smd("1", -1.27, 2.10, 1.92, 1.58), _smd("2", 1.27, 2.10, 1.92, 1.58)]
+    for n, x in zip("3456", (1.905, 0.635, -0.635, -1.905)):
+        L.append(_smd(n, x, -2.10, 0.65, 1.58))
+    L += [_rect("F.Fab", -3.0, -1.95, 3.0, 1.95, 0.1), _rect("F.CrtYd", -3.2, -3.1, 3.2, 3.1, 0.05)]
+    L += [_text("F.Fab", "ACS37030 LZ", 0, 0), '\t(fp_circle (center -2.9 3.2) (end -2.75 3.2) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
     return "\n".join(L) + "\n)\n"
 
 
-def fp_ct(name):
-    L = _fp_header(name, "PLACEHOLDER for Pulse PA1005.100NL current transformer - replace with Pulse drawing", False)
-    L += [_tht("1", -5.0, -4.0, 3.0, 1.8, "rect"), _tht("2", -5.0, 4.0, 3.0, 1.8)]
-    L += [_tht("3", 5.0, -2.5, 1.8, 1.0, "rect"), _tht("4", 5.0, 2.5, 1.8, 1.0)]
-    L += [_rect("F.SilkS", -7.5, -7.0, 7.5, 7.0), _rect("F.CrtYd", -8.0, -7.5, 8.0, 7.5, 0.05)]
-    L += [_text("F.Fab", "PLACEHOLDER", 0, 0)]
+def fp_pa1005(name):
+    """Pulse PA1005.XXXNL (8.4 x 7.2 mm SMD), pad layout transcribed from the
+    datasheet drawing (not to scale): 6 signal pads 1.27 sq. at 2.54 pitch,
+    2 primary pads 3.05 x 2.4. Top-view orientation: pins 1-3 on the right
+    (1 bottom), 4-6 on the left (4 top), pin 8 at the top, pin 7 at the bottom."""
+    L = _fp_header(name, "Pulse PA1005.XXXNL current sense transformer, SMD (pad geometry approximate)", True)
+    for n, x, y in (("1", 3.5, 2.54), ("2", 3.5, 0.0), ("3", 3.5, -2.54),
+                    ("4", -3.5, -2.54), ("5", -3.5, 0.0), ("6", -3.5, 2.54)):
+        L.append(_smd(n, x, y, 1.27, 1.27))
+    L += [_smd("8", 0.0, -2.5, 3.05, 2.4), _smd("7", 0.0, 2.5, 3.05, 2.4)]
+    L += [_rect("F.Fab", -4.19, -3.6, 4.19, 3.6, 0.1), _rect("F.CrtYd", -4.6, -4.1, 4.6, 4.1, 0.05)]
+    L += [_text("F.Fab", "PA1005", 0, 0), '\t(fp_circle (center 4.6 3.7) (end 4.75 3.7) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
     return "\n".join(L) + "\n)\n"
 
 
 CUSTOM = {
     "film_multipitch": ("C_Film_MultiPitch_P22.5_P27.5mm", fp_film_multipitch),
-    "epc2305_placeholder": ("EPC2305_QFN_3x5mm_PLACEHOLDER", fp_epc2305),
-    "acs37030_placeholder": ("Allegro_ACS37030_LZ_PLACEHOLDER", fp_acs37030),
-    "ct_placeholder": ("Pulse_PA1005_CT_PLACEHOLDER", fp_ct),
+    "epc2305": ("EPC2305_QFN_3x5mm", fp_epc2305),
+    "acs37030_lz": ("Allegro_ACS37030_LZ", fp_acs37030),
+    "pa1005": ("Pulse_PA1005_CT_SMD", fp_pa1005),
 }
 
 # ---------------------------------------------------------------------------
