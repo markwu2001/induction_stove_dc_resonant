@@ -1,0 +1,113 @@
+== Coil data consistency check ==
+empty  : f0 from L,C =  25.86 kHz (doc 25.87); R = w0L/Q =  0.38 ohm (doc 0.38)
+loaded : f0 from L,C =  34.52 kHz (doc 34.54); R = w0L/Q =  5.74 ohm (doc 5.74)
+
+V1rms/Vbus (full bridge, ps=180) = 0.9003
+
+== Direct drive, max power at resonance P = (0.9 Vbus)^2 / R  [W] ==
+Vbus   R= 3.00  R= 5.74  R= 8.25  R=10.00  
+   39       411       215       149       123  
+   48       623       325       226       187  
+   72      1401       732       509       420  
+   84      1906       996       693       572  
+Bus voltage needed for 1.5 kW at resonance, R=5.74: 103 V; R=8.25: 124 V
+
+== Minimum turns ratio n = Nsec/Npri for P at Vbus=48 V (at resonance, zero margin) ==
+P=1000: R=3.0: n>=1.27, R=5.74: n>=1.75, R=8.25: n>=2.10, R=10.0: n>=2.31
+P=1500: R=3.0: n>=1.55, R=5.74: n>=2.15, R=8.25: n>=2.57, R=10.0: n>=2.83
+
+== Proposed transformer 10:22 (n=2.20); Ltank = 58.5 uH incl. 4 uH leakage ==
+C=0.27 uF: f0 loaded  40.0 kHz, empty  30.5 kHz, Z0= 14.7 ohm
+C=0.33 uF: f0 loaded  36.2 kHz, empty  27.6 kHz, Z0= 13.3 ohm
+C=0.39 uF: f0 loaded  33.3 kHz, empty  25.3 kHz, Z0= 12.2 ohm
+C=0.47 uF: f0 loaded  30.4 kHz, empty  23.1 kHz, Z0= 11.2 ohm
+C=0.68 uF: f0 loaded  25.2 kHz, empty  19.2 kHz, Z0=  9.3 ohm
+
+== Operating points, C = 0.44 uF, ps=180 (frequency control) ==
+  P    Vbus   R     f[kHz] f0    lag   I_tank Vc_rms Vc_pk  VL_pk  Ipri_rms Ipri_pk i_comm  Iin
+ 1000    48  3.00    37.7  31.4  54.8   18.3    175    248    358     40.2    57.9   47.5  20.8
+ 1000    48  5.74    37.8  31.4  37.2   13.2    126    178    260     29.0    42.1   25.9  20.8
+ 1000    48  8.25    35.0  31.4  17.2   11.0    114    161    200     24.2    35.4   11.3  20.8
+ 1000    72  3.00    42.7  31.4  67.4   18.3    155    219    405     40.2    58.2   53.9  13.9
+ 1000    72  5.74    46.2  31.4  57.9   13.2    103    146    317     29.0    42.4   36.1  13.9
+ 1000    72  8.25    47.8  31.4  50.4   11.0     83    118    273     24.2    35.5   27.7  13.9
+ 1500    48  3.00    35.7  31.4  45.1   22.4    226    320    415     49.2    70.7   50.4  31.2
+ 1500    48  5.74    33.2  31.4  12.6   16.2    176    249    279     35.6    51.5   12.2  31.2
+ 1500    48  8.25  -- not reachable at ps=180 (needs higher n)
+ 1500    72  3.00    39.9  31.4  61.9   22.4    202    286    464     49.2    71.1   62.9  20.8
+ 1500    72  5.74    41.8  31.4  49.4   16.2    140    198    351     35.6    51.7   39.6  20.8
+ 1500    72  8.25    41.6  31.4  38.7   13.5    117    166    292     29.7    43.4   27.7  20.8
+
+Cap stress worst cases (C=0.44 uF):
+  P=1500 V=84 R=3.0: f=42.0 kHz Vc_pk=273 V, I=22.4 A, Ipri=49.2 A
+  P=1500 V=48 R=3.0: f=35.7 kHz Vc_pk=320 V, I=22.4 A, Ipri=49.2 A
+  P=1500 V=48 R=5.74: f=33.2 kHz Vc_pk=249 V, I=16.2 A, Ipri=35.6 A
+  P=1500 V=84 R=10.0: f=46.3 kHz Vc_pk=135 V, I=12.2 A, Ipri=27.0 A
+
+No-pan hazard: f0_empty=23.9 kHz; if driven AT f0_empty at 84 V: I=438 A, Vc=6637 V rms -> must never happen (pan detect + OVP/OCP).
+  no pan at 40 kHz, 84 V: |Z|=16.4 ohm, I=10.2 A rms, Vc_pk=130 V
+  no pan at 45 kHz, 84 V: |Z|=20.6 ohm, I=8.1 A rms, Vc_pk=92 V
+
+== Resonant cap options at worst nominal point (1.5 kW, 48 V, R=5.74) ==
+C0G 1210 630V 22nF (TDK C3225C0G2J223J230AA) x20
+   -> 0.440 uF, I/unit=0.81 A rms, ESR/unit(tan d)=43.6 mohm, P/unit=29 mW, P_total=0.57 W, Vc_pk=249 V vs 630 V DC rating, cost=$10.60
+KEMET KC-LINK 3640 500V 220nF (CKC33C224KCGACAUTO) x2
+   -> 0.440 uF, I/unit=8.08 A rms, ESR/unit(tan d)=4.4 mohm, P/unit=285 mW, P_total=0.57 W, Vc_pk=249 V vs 500 V DC rating, cost=$30.80
+KEMET R76 PP 1kV 330nF (R76QR3330SE30J) x1 + 5x C0G 22nF trim
+   -> 0.330 uF, I/unit=16.17 A rms, ESR/unit(tan d)=8.7 mohm, P/unit=2280 mW, P_total=2.28 W, Vc_pk=249 V vs 1000 V DC rating, cost=$3.55
+Generic MKPH induction cap 1200V 0.40uF (AliExpress/eBay) x1
+   -> 0.400 uF, I/unit=16.17 A rms, ESR/unit(tan d)=12.0 mohm, P/unit=3136 mW, P_total=3.14 W, Vc_pk=249 V vs 1200 V DC rating, cost=$0.60
+Generic MKPH induction cap 1200V 0.22uF x2
+   -> 0.440 uF, I/unit=8.08 A rms, ESR/unit(tan d)=21.8 mohm, P/unit=1425 mW, P_total=2.85 W, Vc_pk=249 V vs 1200 V DC rating, cost=$0.80
+   worst-case (R=3, 1.5 kW, 48 V): I=22.4 A rms, Vc_pk=320 V; with Ipri limited to 40 A: I=18.2 A, Vc_pk=260 V
+
+== Loss budget (EPC2305: Rds 2.2 typ/3.0 max mohm @25C; x1.5 at Tj=100C) ==
+ case                       | cond  sw   rc   gate sense pcb | FETs+drv | xfmr core cu (B)    | cap | coil_self | total loss | eff(DC->pan)
+ 1000 W  48 V R=3.00      | 14.5 0.15 0.39 0.32  3.4  3.2 |   15.4   |  0.4 10.4 ( 60 mT) | 1.9 |  126.7    |  165.5     |  84.1 %  (tswing 3 ns)
+ 1000 W  48 V R=5.74      |  7.6 0.08 0.18 0.32  1.9  1.7 |    8.2   |  0.4  5.4 ( 59 mT) | 1.0 |   66.2    |   88.8     |  91.3 %  (tswing 6 ns)
+ 1000 W  48 V R=8.25      |  5.3 0.03 0.04 0.32  1.4  1.2 |    5.7   |  0.5  3.8 ( 64 mT) | 0.8 |   46.1    |   63.3     |  93.8 %  (tswing 15 ns)
+ 1000 W  72 V R=3.00      | 14.5 0.30 0.49 0.32  3.3  3.2 |   15.6   |  1.0 10.4 ( 79 mT) | 1.7 |  126.7    |  166.0     |  84.0 %  (tswing 4 ns)
+ 1000 W  72 V R=5.74      |  7.6 0.22 0.32 0.32  1.8  1.7 |    8.5   |  0.9  5.4 ( 73 mT) | 0.8 |   66.2    |   89.3     |  91.3 %  (tswing 6 ns)
+ 1000 W  72 V R=8.25      |  5.3 0.17 0.23 0.32  1.3  1.2 |    6.0   |  0.9  3.8 ( 70 mT) | 0.6 |   46.1    |   63.7     |  93.7 %  (tswing 7 ns)
+ 1500 W  48 V R=3.00      | 21.8 0.16 0.39 0.32  5.3  4.8 |   22.6   |  0.5 15.6 ( 63 mT) | 3.0 |  190.0    |  245.9     |  84.2 %  (tswing 3 ns)
+ 1500 W  48 V R=5.74      | 11.4 0.03 0.05 0.31  3.0  2.5 |   11.8   |  0.5  8.2 ( 68 mT) | 1.7 |   99.3    |  131.0     |  91.4 %  (tswing 14 ns)
+ 1500 W  72 V R=3.00      | 21.8 0.33 0.55 0.32  5.1  4.8 |   23.0   |  1.1 15.6 ( 84 mT) | 2.7 |  190.0    |  246.3     |  84.2 %  (tswing 3 ns)
+ 1500 W  72 V R=5.74      | 11.4 0.21 0.33 0.32  2.7  2.5 |   12.3   |  1.0  8.2 ( 81 mT) | 1.4 |   99.3    |  131.4     |  91.4 %  (tswing 5 ns)
+ 1500 W  72 V R=8.25      |  7.9 0.15 0.20 0.32  2.0  1.8 |    8.6   |  1.0  5.7 ( 81 mT) | 0.9 |   69.1    |   93.1     |  93.9 %  (tswing 7 ns)
+
+Worst case per-FET loss (1.5 kW, 48 V, R=3 -> Ipri=49.2 A rms): 5.58 W
+Nominal per-FET loss (1.5 kW, 48 V, R=5.74 -> Ipri=35.6 A): 2.87 W (max Rds), 2.11 W (typ Rds)
+  Tj rise @ 2.87 W, EPC EVB-like 4-layer, no heatsink (RthJA 21 C/W): 60 C
+  Tj rise @ 2.87 W, top-side heatsink + TIM, still air (~8 C/W per FET): 23 C
+  Tj rise @ 2.87 W, top-side heatsink + Noctua 40-60 mm fan (~4 C/W per FET): 11 C
+
+== Secondary taps 17/22/27 turns (n=1.7/2.2/2.7): primary current at 1.5 kW, R=5.74 ==
+  n=1.7: V=48: unreachable
+  n=1.7: V=72: f=36.8 kHz lag=33 deg Ipri=27.5 A rms, cond loss(4 FETs, hot max Rds)=6.8 W
+  n=1.7: V=84: f=39.7 kHz lag=44 deg Ipri=27.5 A rms, cond loss(4 FETs, hot max Rds)=6.8 W
+  n=2.2: V=48: f=33.2 kHz lag=13 deg Ipri=35.6 A rms, cond loss(4 FETs, hot max Rds)=11.4 W
+  n=2.2: V=72: f=41.8 kHz lag=49 deg Ipri=35.6 A rms, cond loss(4 FETs, hot max Rds)=11.4 W
+  n=2.2: V=84: f=45.1 kHz lag=56 deg Ipri=35.6 A rms, cond loss(4 FETs, hot max Rds)=11.4 W
+  n=2.7: V=48: f=37.9 kHz lag=37 deg Ipri=43.7 A rms, cond loss(4 FETs, hot max Rds)=17.1 W
+  n=2.7: V=72: f=46.3 kHz lag=58 deg Ipri=43.7 A rms, cond loss(4 FETs, hot max Rds)=17.2 W
+  n=2.7: V=84: f=50.2 kHz lag=63 deg Ipri=43.7 A rms, cond loss(4 FETs, hot max Rds)=17.2 W
+
+== Bus capacitor ripple ==
+  1500 W 48 V R=5.74: Ibridge_rms=35.6 A, Idc=31.2 A, cap ripple=17.0 A rms, dV_pk~0.96 V with 60 uF effective
+  1500 W 48 V R=3.0: Ibridge_rms=49.2 A, Idc=31.2 A, cap ripple=38.0 A rms, dV_pk~1.99 V with 60 uF effective
+  1000 W 72 V R=5.74: Ibridge_rms=29.0 A, Idc=13.9 A, cap ripple=25.5 A rms, dV_pk~1.04 V with 60 uF effective
+
+== ZVS transition: t = 2*Qoss(V)/i_comm (Qoss EPC2305 103 nC @75 V) ==
+  i_comm=  2 A: t_swing @84 V ~  115.4 ns, @48 V ~   82.4 ns
+  i_comm=  5 A: t_swing @84 V ~   46.1 ns, @48 V ~   33.0 ns
+  i_comm= 10 A: t_swing @84 V ~   23.1 ns, @48 V ~   16.5 ns
+  i_comm= 20 A: t_swing @84 V ~   11.5 ns, @48 V ~    8.2 ns
+  i_comm= 40 A: t_swing @84 V ~    5.8 ns, @48 V ~    4.1 ns
+  Lm_pri=300 uH adds Im_pk = Vbus/(4 f Lm) = 1.0 A at 48 V/40 kHz (helps ZVS at light load)
+
+Hard switching (below resonance) per edge >= Eoss-ish 3.7 uJ (Coss(er)) + overlap; 4 edges @40 kHz -> >= 0.59 W + V*I overlap (~1.3 W at 40 A, 5 ns)
+
+== Sensor bandwidth targets ==
+  fsw=30 kHz: 15th harmonic = 0.45 MHz; phase error of 1st-order sensor with BW 5 MHz at fsw = 0.34 deg, at 1 MHz BW = 1.72 deg; 1 deg phase at fsw = 93 ns
+  fsw=60 kHz: 15th harmonic = 0.90 MHz; phase error of 1st-order sensor with BW 5 MHz at fsw = 0.69 deg, at 1 MHz BW = 3.43 deg; 1 deg phase at fsw = 46 ns
+  fsw=100 kHz: 15th harmonic = 1.50 MHz; phase error of 1st-order sensor with BW 5 MHz at fsw = 1.15 deg, at 1 MHz BW = 5.71 deg; 1 deg phase at fsw = 28 ns

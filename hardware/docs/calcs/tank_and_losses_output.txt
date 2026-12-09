@@ -1,0 +1,113 @@
+== Coil data consistency check ==
+empty  : f0 from L,C =  25.86 kHz (doc 25.87); R = w0L/Q =  0.38 ohm (doc 0.38)
+loaded : f0 from L,C =  34.52 kHz (doc 34.54); R = w0L/Q =  5.74 ohm (doc 5.74)
+
+V1rms/Vbus (full bridge, ps=180) = 0.9003
+
+== Direct drive, max power at resonance P = (0.9 Vbus)^2 / R  [W]  (independent of C) ==
+Vbus   R= 3.00  R= 5.74  R= 8.25  R=10.00  
+   39       411       215       149       123  
+   48       623       325       226       187  
+   72      1401       732       509       420  
+   84      1906       996       693       572  
+(Tank current at resonance I = 0.9 Vbus / R; e.g. 84 V, 5.74 ohm: 13.2 A rms)
+
+== Resonant C for the bare coil (no leakage). Power at resonance does NOT depend on C; C sets f and V_C ==
+C[uF]  f0_loaded f0_empty f0(L=75uH*) Z0_loaded | Vc_pk 1kW-class (84V,5.74,res) | Vc_pk @I_LIM (84V,3ohm) f
+0.33     37.5      28.1      32.0      12.9    |         239 V                  |   332 V at 41.0 kHz
+0.39     34.5      25.9      29.4      11.8    |         220 V                  |   303 V at 38.0 kHz
+0.44     32.5      24.3      27.7      11.1    |         207 V                  |   284 V at 36.0 kHz
+0.47     31.4      23.6      26.8      10.8    |         201 V                  |   274 V at 35.0 kHz
+0.56     28.8      21.6      24.6       9.9    |         184 V                  |   248 V at 32.4 kHz
+0.68     26.1      19.6      22.3       9.0    |         167 V                  |   223 V at 29.7 kHz
+* L = 75 uH: hypothetical heavier-ferrous / partly-covering pan (assumption, not measured)
+Audible limit: f0_empty must stay > 20 kHz -> C < 0.65 uF
+
+== Operating points, C = 0.44 uF, L_loaded = 54.5 uH, I_LIM = 20 A rms ==
+ZVS criterion: node swing <= 100 ns -> i_edge >= 1.65 A @48 V, 2.02 A @72 V, 2.31 A @84 V
+ mode Vbus  R     f[kHz] lag  P_tank  I_tank Ipk   I_FET  Vc_rms/pk   VL_pk i_edge | cond  sw   rc   gate sense pcb  cap  coil  | total  Ppan   Iin   eff
+ res    48  3.00   32.5   0.0    623   14.4  20.4  10.2   160/ 227    227   0.0 | 1.87 0.26 0.00 0.31 0.64 0.42 1.39  78.9 |  87.7    544  13.2  86.1%
+ res    48  5.74   32.5   0.0    325    7.5  10.6   5.3    84/ 118    118   0.0 | 0.51 0.26 0.00 0.31 0.17 0.11 0.38  21.5 |  27.3    304   6.9  91.8%
+ res    48  8.25   32.5   0.0    226    5.2   7.4   3.7    58/  82     82   0.0 | 0.25 0.26 0.00 0.31 0.08 0.05 0.18  10.4 |  15.6    216   4.8  93.3%
+ res    48 10.00   32.5   0.0    187    4.3   6.1   3.1    48/  68     68   0.0 | 0.17 0.26 0.00 0.31 0.06 0.04 0.12   7.1 |  12.1    180   4.0  93.7%
+ res    72  3.00   34.3  22.2   1200   20.0  28.3  14.1   211/ 298    333  10.7 | 3.60 0.05 0.04 0.32 1.13 0.80 2.53 152.0 | 164.5   1048  16.8  86.4%  [I_LIM]
+ res    72  5.74   32.5   0.0    732   11.3  16.0   8.0   126/ 178    178   0.0 | 1.15 0.47 0.00 0.31 0.39 0.26 0.85  48.5 |  55.9    684  10.3  92.4%
+ res    72  8.25   32.5   0.0    509    7.9  11.1   5.6    87/ 124    124   0.0 | 0.56 0.47 0.00 0.31 0.19 0.12 0.41  23.5 |  29.5    486   7.2  94.3%
+ res    72 10.00   32.5   0.0    420    6.5   9.2   4.6    72/ 102    102   0.0 | 0.38 0.47 0.00 0.31 0.13 0.08 0.28  16.0 |  21.6    404   5.9  94.9%
+ res    84  3.00   36.0  37.5   1200   20.0  28.3  14.1   201/ 284    349  17.2 | 3.60 0.09 0.06 0.32 0.98 0.80 2.41 152.0 | 164.3   1048  14.4  86.5%  [I_LIM]
+ res    84  5.74   32.5   0.0    996   13.2  18.6   9.3   147/ 207    207   0.0 | 1.56 0.63 0.00 0.31 0.53 0.35 1.16  66.0 |  74.5    930  12.0  92.6%
+ res    84  8.25   32.5   0.0    693    9.2  13.0   6.5   102/ 144    144   0.0 | 0.76 0.63 0.00 0.31 0.26 0.17 0.56  31.9 |  38.6    661   8.3  94.5%
+ res    84 10.00   32.5   0.0    572    7.6  10.7   5.3    84/ 119    119   0.0 | 0.51 0.63 0.00 0.31 0.17 0.11 0.38  21.7 |  27.9    550   6.9  95.2%
+ zvs    48  3.00   32.9   4.7    618   14.4  20.3  10.2   158/ 224    228   1.6 | 1.86 0.00 0.01 0.31 0.63 0.41 1.36  78.3 |  86.9    540  13.1  86.1%
+ zvs    48  5.74   33.9   9.0    317    7.4  10.5   5.3    79/ 112    122   1.6 | 0.50 0.00 0.01 0.31 0.17 0.11 0.35  21.0 |  26.5    296   6.7  91.8%
+ zvs    48  8.25   35.5  13.2    215    5.1   7.2   3.6    52/  74     88   1.6 | 0.23 0.01 0.01 0.32 0.08 0.05 0.16   9.9 |  14.7    205   4.6  93.3%
+ zvs    48 10.00   37.1  16.3    172    4.1   5.9   2.9    40/  57     74   1.6 | 0.15 0.01 0.01 0.32 0.05 0.03 0.10   6.5 |  11.2    165   3.7  93.7%
+ zvs    72  3.00   34.3  22.2   1200   20.0  28.3  14.1   211/ 298    333  10.7 | 3.60 0.05 0.04 0.32 1.13 0.80 2.53 152.0 | 164.5   1048  16.8  86.4%  [I_LIM]
+ zvs    72  5.74   33.6   7.3    720   11.2  15.8   7.9   121/ 171    182   2.0 | 1.13 0.01 0.01 0.31 0.38 0.25 0.81  47.7 |  54.6    672  10.1  92.5%
+ zvs    72  8.25   34.8  10.7    492    7.7  10.9   5.5    80/ 113    130   2.0 | 0.54 0.01 0.01 0.32 0.18 0.12 0.37  22.7 |  28.2    469   6.9  94.3%
+ zvs    72 10.00   36.1  13.1    399    6.3   8.9   4.5    63/  90    110   2.0 | 0.36 0.01 0.01 0.32 0.12 0.08 0.24  15.2 |  20.3    384   5.6  95.0%
+ zvs    84  3.00   36.0  37.5   1200   20.0  28.3  14.1   201/ 284    349  17.2 | 3.60 0.09 0.06 0.32 0.98 0.80 2.41 152.0 | 164.3   1048  14.4  86.5%  [I_LIM]
+ zvs    84  5.74   33.6   7.2    981   13.1  18.5   9.2   141/ 199    213   2.3 | 1.54 0.01 0.01 0.31 0.52 0.34 1.10  64.9 |  72.8    916  11.8  92.6%
+ zvs    84  8.25   34.8  10.4    671    9.0  12.7   6.4    94/ 133    152   2.3 | 0.73 0.01 0.01 0.32 0.24 0.16 0.51  30.9 |  36.9    640   8.1  94.6%
+ zvs    84 10.00   36.0  12.8    544    7.4  10.4   5.2    74/ 105    129   2.3 | 0.49 0.01 0.01 0.32 0.16 0.11 0.33  20.7 |  26.1    523   6.5  95.3%
+
+== Per-FET loss and Tj rise ==
+  84 V R=5.74: I_tank=13.2 A, I_FET=9.3 A rms -> 0.55 W/FET (max Rds), 0.44 W (typ); Tj rise: no heatsink (21 C/W) 12 C, heatsink still air (8 C/W) 4 C
+  84 V R=3.0: I_tank=20.0 A, I_FET=14.1 A rms -> 0.94 W/FET (max Rds), 0.70 W (typ); Tj rise: no heatsink (21 C/W) 20 C, heatsink still air (8 C/W) 8 C
+  48 V R=5.74: I_tank=7.5 A, I_FET=5.3 A rms -> 0.19 W/FET (max Rds), 0.16 W (typ); Tj rise: no heatsink (21 C/W) 4 C, heatsink still air (8 C/W) 2 C
+
+== Coil self-loss I^2 * 0.38 ohm (upper bound) ==
+    300 W into 5.74 ohm: I=7.2 A, coil loss  19.9 W (6.6 % of tank power)
+    500 W into 5.74 ohm: I=9.3 A, coil loss  33.1 W (6.6 % of tank power)
+    732 W into 5.74 ohm: I=11.3 A, coil loss  48.5 W (6.6 % of tank power)
+    996 W into 5.74 ohm: I=13.2 A, coil loss  65.9 W (6.6 % of tank power)
+   1000 W into 8.25 ohm: I=11.0 A, coil loss  46.1 W (4.6 % of tank power)
+   1200 W into 3.0 ohm: I=20.0 A, coil loss 152.0 W (12.7 % of tank power)
+  Coil natural convection estimate: ~0.05 m^2 total surface x h~10 W/m2K -> ~0.5 W/K; 30 W -> ~60 K rise (rough)
+
+== Cap stress, C = 0.44 uF ==
+  Max normal V_C: 298 V pk at 72 V, R=3.0, I=20.0 A, f=34.3 kHz
+  No-pan hazard: f0_empty=24.3 kHz; driven AT f0_empty from 84 V: I=199 A, Vc=2956 V rms -> must never happen
+  no pan at 35 kHz, 84 V: |Z|=11.0 ohm, I=6.9 A rms, Vc_pk=100 V
+  no pan at 40 kHz, 84 V: |Z|=15.4 ohm, I=4.9 A rms, Vc_pk=63 V
+  no pan at 45 kHz, 84 V: |Z|=19.4 ohm, I=3.9 A rms, Vc_pk=44 V
+
+== Resonant cap options at the 1 kW-class point (84 V, R=5.74, res) and at I_LIM (84 V, R=3) ==
+C0G 1210 630V 22nF (TDK C3225C0G2J223J230AA) x20
+   1 kW-class: I/unit= 0.66 A, P_total=0.39 W, Vc_pk=207 V (3.0x margin)
+   I_LIM     : I/unit= 1.00 A, P_total=0.80 W, Vc_pk=284 V (2.2x margin)
+KEMET KC-LINK 3640 500V 220nF (CKC33C224KCGACAUTO) x2
+   1 kW-class: I/unit= 6.59 A, P_total=0.39 W, Vc_pk=207 V (2.4x margin)
+   I_LIM     : I/unit=10.00 A, P_total=0.80 W, Vc_pk=284 V (1.8x margin)
+Generic MKPH induction PP film 1200V 0.22uF x2
+   1 kW-class: I/unit= 6.59 A, P_total=1.93 W, Vc_pk=207 V (5.8x margin)
+   I_LIM     : I/unit=10.00 A, P_total=4.02 W, Vc_pk=284 V (4.2x margin)
+KEMET R76 PP 1kV 330nF (R76QR3330SE30J) x1 + 5x C0G 22nF
+   1 kW-class: I/unit=13.18 A, P_total=1.55 W, Vc_pk=207 V (4.8x margin)
+   I_LIM     : I/unit=20.00 A, P_total=3.21 W, Vc_pk=284 V (3.5x margin)
+
+== Sensor ranges ==
+  Peak tank/leg current: normal max 28.3 A pk (I_LIM 20.0 A rms = 28.3 A pk)
+  ACS37030-040B3 (+/-40 A, 33 mV/A): 28.3 A pk -> 0.93 V of 1.32 V half-swing; OCP trip 36 A pk -> 1.19 V
+  ACS37030-065B3 (+/-65 A, ~20 mV/A): 28 A pk uses 44 % of range
+  CT 1:100 rated 20 A: I_LIM 20.0 A rms = at rating; 4.7 ohm burden: 1.33 V pk
+  Input current max 16.8 A; 2 mohm shunt x INA241A2 (20 V/V): 0.67 V, shunt loss 0.57 W
+
+== Bus capacitor ripple (I_rip = sqrt(I_bridge^2 - I_dc^2)) ==
+  84 V R=5.74: I_bridge=13.2 A, Idc=12.0 A, ripple=5.5 A rms, dV_pk~0.32 V (60 uF eff.)
+  84 V R=3.0: I_bridge=20.0 A, Idc=14.4 A, ripple=13.8 A rms, dV_pk~0.72 V (60 uF eff.)
+  48 V R=5.74: I_bridge=7.5 A, Idc=6.9 A, ripple=3.0 A rms, dV_pk~0.17 V (60 uF eff.)
+  48 V R=3.0: I_bridge=14.4 A, Idc=13.2 A, ripple=5.9 A rms, dV_pk~0.34 V (60 uF eff.)
+
+== ZVS transition: t = 2*Qoss(V)/i_edge ==
+  i_edge=  1 A: t_swing @84 V ~  230.7 ns, @48 V ~  164.8 ns
+  i_edge=  2 A: t_swing @84 V ~  115.4 ns, @48 V ~   82.4 ns
+  i_edge=  5 A: t_swing @84 V ~   46.1 ns, @48 V ~   33.0 ns
+  i_edge= 10 A: t_swing @84 V ~   23.1 ns, @48 V ~   16.5 ns
+  i_edge= 20 A: t_swing @84 V ~   11.5 ns, @48 V ~    8.2 ns
+  Hard switching at resonance costs ~4 x 0.5 Qoss V f: 84 V/33 kHz -> 0.64 W, 48 V -> 0.26 W
+
+== Sensor bandwidth targets ==
+  fsw=30 kHz: 15th harmonic = 0.45 MHz; 5 MHz 1st-order phase error 0.34 deg, 1 MHz 1.72 deg
+  fsw=45 kHz: 15th harmonic = 0.68 MHz; 5 MHz 1st-order phase error 0.52 deg, 1 MHz 2.58 deg
+  fsw=60 kHz: 15th harmonic = 0.90 MHz; 5 MHz 1st-order phase error 0.69 deg, 1 MHz 3.43 deg
