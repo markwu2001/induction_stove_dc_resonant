@@ -427,6 +427,10 @@ def _rect(layer, x0, y0, x1, y1, w=0.12):
     return f'\t(fp_rect (start {x0} {y0}) (end {x1} {y1}) (stroke (width {w}) (type solid)) (fill no) (layer "{layer}"))'
 
 
+def _line(layer, x0, y0, x1, y1, w=0.2):
+    return f'\t(fp_line (start {x0} {y0}) (end {x1} {y1}) (stroke (width {w}) (type solid)) (layer "{layer}"))'
+
+
 def _text(layer, s, x, y):
     return f'\t(fp_text user "{s}" (at {x} {y} 0) (layer "{layer}") (effects (font (size 0.6 0.6) (thickness 0.1))))'
 
@@ -495,7 +499,7 @@ def fp_epc2305(name):
     for yu in (-0.1215, -1.1945):
         L.append(_paste(-2.090, -yu, 0.535, 0.973))
     L += [_rect("F.Fab", -2.5, -1.5, 2.5, 1.5, 0.1), _rect("F.CrtYd", -3.2, -2.2, 3.2, 2.2, 0.05)]
-    L += [_text("F.Fab", "EPC2305", 0, 0), '\t(fp_circle (center -3.3 -1.7) (end -3.15 -1.7) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
+    L += [_text("F.Fab", "EPC2305", 0, 0), _line("F.SilkS", -3.3, -1.7, -3.00, -1.7)]
     return "\n".join(L) + "\n)\n"
 
 
@@ -507,7 +511,7 @@ def fp_acs37030(name):
     for n, x in zip("3456", (1.905, 0.635, -0.635, -1.905)):
         L.append(_smd(n, x, -2.10, 0.65, 1.58))
     L += [_rect("F.Fab", -3.0, -1.95, 3.0, 1.95, 0.1), _rect("F.CrtYd", -3.2, -3.1, 3.2, 3.1, 0.05)]
-    L += [_text("F.Fab", "ACS37030 LZ", 0, 0), '\t(fp_circle (center -2.9 3.2) (end -2.75 3.2) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
+    L += [_text("F.Fab", "ACS37030 LZ", 0, 0), _line("F.SilkS", -2.9, 3.2, -2.60, 3.2)]
     return "\n".join(L) + "\n)\n"
 
 
@@ -522,7 +526,7 @@ def fp_pa1005(name):
         L.append(_smd(n, x, y, 1.27, 1.27))
     L += [_smd("8", 0.0, -2.5, 3.05, 2.4), _smd("7", 0.0, 2.5, 3.05, 2.4)]
     L += [_rect("F.Fab", -4.19, -3.6, 4.19, 3.6, 0.1), _rect("F.CrtYd", -4.6, -4.1, 4.6, 4.1, 0.05)]
-    L += [_text("F.Fab", "PA1005", 0, 0), '\t(fp_circle (center 4.6 3.7) (end 4.75 3.7) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
+    L += [_text("F.Fab", "PA1005", 0, 0), _line("F.SilkS", 4.6, 3.7, 4.90, 3.7)]
     return "\n".join(L) + "\n)\n"
 
 

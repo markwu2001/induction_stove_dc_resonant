@@ -3,7 +3,7 @@ Qty,Designators,Manufacturer,Partnumber,Value,Footprint,LCSC,Example address
 1,J5,Amass,XT90PW-M,,AMASS_XT90PW-M_1x02_P10.90mm_Horizontal,C3040689,input.xt90
 4,Q1 Q2 Q3 Q4,EPC,EPC2305,,EPC2305_QFN_3x5mm,NONE,bridge.leg_a.q_hs
 2,J10 J11,JST,B2B-PH-K-S,,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,NONE,temps.ntc_coil.j
-12,C18 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 C29,Murata,GRM32DC72A475KE01L,4.7µF ±10%,C_1210_3225Metric,NONE,bridge.bank.mlcc[0]
+12,C20 C21 C22 C23 C24 C25 C26 C27 C28 C29 C30 C31,Murata,GRM32DC72A475KE01L,4.7µF ±10%,C_1210_3225Metric,NONE,bridge.bank.mlcc[0]
 1,T1,Pulse Electronics,PA1005.100NL,,Pulse_PA1005_CT_SMD,NONE,ct.ct
 2,U5 U6,STMicroelectronics,STDRIVEG600,,SOIC-16_3.9x9.9mm_P1.27mm,NONE,bridge.leg_a.driver.u
 1,U10,STMicroelectronics,STM32G474VBT6,,LQFP-100_14x14mm_P0.5mm,NONE,mcu.u
@@ -20,62 +20,62 @@ Qty,Designators,Manufacturer,Partnumber,Value,Footprint,LCSC,Example address
 1,J6,generic,2x05 1.27 mm SMD header (Cortex Debug),,PinHeader_2x05_P1.27mm_Vertical_SMD,NONE,mcu.swd
 2,J1 J2,generic,4-pin PC fan header 2.54 mm,,FanPinHeader_1x04_P2.54mm_Vertical,NONE,fans.ch1.j
 1,F1,generic,ATO blade fuse holder (Littelfuse FLR 178.6165 footprint),,FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165,NONE,input.fuse
-32,C1 C2 C35 C42 C50 C52 C54 C56 C57 C58 C59 C60 C61 C62 C63 C65 C79 C80 C81 C82 C83 C86 C115 C116 C117 C118 C119 C120 C123 C124 C126 C127,generic,C0603,100nF ±10%,C_0603_1608Metric,NONE,aux.buck5.c_bst
-2,C128 C130,generic,C0603,100pF ±5%,C_0603_1608Metric,NONE,vs_sw_a.c_bot
+32,C1 C2 C37 C44 C52 C54 C56 C58 C59 C60 C61 C62 C63 C64 C65 C67 C81 C82 C83 C84 C85 C88 C117 C118 C119 C120 C121 C122 C125 C126 C128 C129,generic,C0603,100nF ±10%,C_0603_1608Metric,NONE,aux.buck5.c_bst
+2,C130 C132,generic,C0603,100pF ±5%,C_0603_1608Metric,NONE,vs_sw_a.c_bot
 1,C6,generic,C0603,10nF ±10%,C_0603_1608Metric,NONE,aux.buck5.c_ss
-2,C67 C68,generic,C0603,12pF ±5%,C_0603_1608Metric,NONE,mcu.c_x1
-2,C46 C48,generic,C0603,1nF ±10%,C_0603_1608Metric,NONE,fans.ch1.c_t
+2,C69 C70,generic,C0603,12pF ±5%,C_0603_1608Metric,NONE,mcu.c_x1
+2,C48 C50,generic,C0603,1nF ±10%,C_0603_1608Metric,NONE,fans.ch1.c_t
 1,C7,generic,C0603,2.2nF ±10%,C_0603_1608Metric,NONE,aux.buck12.c_bst
-2,C34 C41,generic,C0603,220nF ±10%,C_0603_1608Metric,NONE,bridge.leg_a.driver.c_boot
-6,C44 C49 C51 C53 C122 C125,generic,C0603,220pF ±5%,C_0603_1608Metric,NONE,ct.aa.c
-1,C133,generic,C0603,3.3nF ±10%,C_0603_1608Metric,NONE,aux.buck12.c_ripple
-2,C129 C131,generic,C0603,3.3pF ±7.6%,C_0603_1608Metric,NONE,vs_sw_a.c_top
-11,C69 C70 C71 C72 C73 C74 C75 C76 C77 C78 C121,generic,C0603,470pF ±5%,C_0603_1608Metric,NONE,mcu.kb_i_in.c
-1,C132,generic,C0603,56pF ±5%,C_0603_1608Metric,NONE,aux.buck12.c_couple
-8,C30 C31 C32 C33 C37 C38 C39 C40,generic,C0805,100nF ±10%,C_0805_2012Metric,NONE,bridge.leg_a.c_loop[0]
-2,C45 C47,generic,C0805,10µF ±20%,C_0805_2012Metric,NONE,fans.ch1.c_fan
-8,C12 C14 C36 C43 C64 C66 C84 C85,generic,C0805,1µF ±10%,C_0805_2012Metric,NONE,aux.ldo_a.c_in
-2,C13 C15,generic,C0805,2.2µF ±10%,C_0805_2012Metric,NONE,aux.ldo_a.c_out
-1,C55,generic,C0805,4.7µF ±10%,C_0805_2012Metric,NONE,mcu.c_bulk
+2,C36 C43,generic,C0603,220nF ±10%,C_0603_1608Metric,NONE,bridge.leg_a.driver.c_boot
+6,C46 C51 C53 C55 C124 C127,generic,C0603,220pF ±5%,C_0603_1608Metric,NONE,ct.aa.c
+1,C13,generic,C0603,3.3nF ±10%,C_0603_1608Metric,NONE,aux.buck12.c_ripple
+2,C131 C133,generic,C0603,3.3pF ±7.6%,C_0603_1608Metric,NONE,vs_sw_a.c_top
+11,C71 C72 C73 C74 C75 C76 C77 C78 C79 C80 C123,generic,C0603,470pF ±5%,C_0603_1608Metric,NONE,mcu.kb_i_in.c
+1,C8,generic,C0603,56pF ±5%,C_0603_1608Metric,NONE,aux.buck12.c_couple
+8,C32 C33 C34 C35 C39 C40 C41 C42,generic,C0805,100nF ±10%,C_0805_2012Metric,NONE,bridge.leg_a.c_loop[0]
+2,C47 C49,generic,C0805,10µF ±20%,C_0805_2012Metric,NONE,fans.ch1.c_fan
+8,C14 C16 C38 C45 C66 C68 C86 C87,generic,C0805,1µF ±10%,C_0805_2012Metric,NONE,aux.ldo_a.c_in
+2,C15 C17,generic,C0805,2.2µF ±10%,C_0805_2012Metric,NONE,aux.ldo_a.c_out
+1,C57,generic,C0805,4.7µF ±10%,C_0805_2012Metric,NONE,mcu.c_bulk
 1,C3,generic,C1210,10µF ±10%,C_1210_3225Metric,NONE,aux.buck5.c_in
-2,C8 C9,generic,C1210,2.2µF ±10%,C_1210_3225Metric,NONE,aux.buck12.c_in[0]
-4,C4 C5 C10 C11,generic,C1210,22µF ±20%,C_1210_3225Metric,NONE,aux.buck5.c_out[0]
+2,C9 C10,generic,C1210,2.2µF ±10%,C_1210_3225Metric,NONE,aux.buck12.c_in[0]
+4,C4 C5 C11 C12,generic,C1210,22µF ±20%,C_1210_3225Metric,NONE,aux.buck5.c_out[0]
 2,D7 D10,generic,LED 0603,,LED_0603_1608Metric,NONE,mcu.led
 1,L1,generic,L_SRN6045,L 6.8µH ±20%,L_Bourns_SRN6045TA,NONE,aux.buck5.l
 1,L2,generic,L_SRN8040,L 68µH ±20%,L_Bourns_SRN8040TA,NONE,aux.buck12.l
 6,H1 H2 H3 H4 H5 H6,generic,M3 mounting hole,,MountingHole_3.2mm_M3,NONE,holes.h1
 4,J3 J4 J8 J9,generic,M5 bolt/stud + ring lug (hardware),,MountingHole_5.3mm_M5_Pad_Via,NONE,input.bolt_neg
-2,C111 C112,generic,MKPH 0.22uF 1200VDC,220nF ±5%,C_Film_MultiPitch_P22.5_P27.5mm,NONE,tank.bank.film[0]
+2,C113 C114,generic,MKPH 0.22uF 1200VDC,220nF ±5%,C_Film_MultiPitch_P22.5_P27.5mm,NONE,tank.bank.film[0]
 2,Q5 Q6,generic,N-MOSFET 30 V logic-level SOT-23,,SOT-23,NONE,fans.ch1.q
 4,TH1 TH2 TH3 TH4,generic,NTC 10k 0603 B~3435,10kΩ ±1%,R_0603_1608Metric,NONE,temps.ntc_ambient.ntc
-1,R8,generic,R0603,100kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_on
-9,R1 R29 R33 R57 R58 R60 R61 R62 R63,generic,R0603,100kΩ ±5%,R_0603_1608Metric,NONE,aux.buck5.r_en
-6,R27 R37 R38 R39 R76 R89,generic,R0603,100Ω ±1%,R_0603_1608Metric,NONE,ct.aa.r
-6,R30 R34 R53 R54 R55 R56,generic,R0603,100Ω ±5%,R_0603_1608Metric,NONE,fans.ch1.r_g
-4,R79 R80 R92 R93,generic,R0603,10kΩ ±0.1%,R_0603_1608Metric,NONE,vs_cap.r_mid_bot
-7,R2 R66 R67 R69 R70 R71 R73,generic,R0603,10kΩ ±1%,R_0603_1608Metric,NONE,aux.buck5.r_fb_bot
-11,R11 R12 R13 R19 R20 R21 R31 R35 R51 R64 R65,generic,R0603,10kΩ ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.pd[0]
-2,R68 R72,generic,R0603,1kΩ ±1%,R_0603_1608Metric,NONE,temps.ntc_coil.r_esd
-6,R32 R36 R52 R59 R106 R107,generic,R0603,1kΩ ±5%,R_0603_1608Metric,NONE,fans.ch1.r_ts
-4,R15 R17 R23 R25,generic,R0603,1Ω ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_hs_off
-2,R14 R22,generic,R0603,2.2Ω ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_boot
-4,R77 R78 R90 R91,generic,R0603,3.24kΩ ±0.1%,R_0603_1608Metric,NONE,vs_cap.r_f
-4,R16 R18 R24 R26,generic,R0603,3.3Ω ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_hs_on
-3,R74 R102 R104,generic,R0603,3.4kΩ ±0.1%,R_0603_1608Metric,NONE,vs_bus.r_bot
-10,R41 R42 R43 R44 R45 R46 R47 R48 R49 R50,generic,R0603,33Ω ±1%,R_0603_1608Metric,NONE,mcu.kb_i_in.r
-2,R4 R6,generic,R0603,453kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_ripple
-1,R5,generic,R0603,49.9kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_fb_bot
+1,R7,generic,R0603,100kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_on
+9,R1 R31 R35 R59 R60 R62 R63 R64 R65,generic,R0603,100kΩ ±5%,R_0603_1608Metric,NONE,aux.buck5.r_en
+6,R29 R39 R40 R41 R78 R91,generic,R0603,100Ω ±1%,R_0603_1608Metric,NONE,ct.aa.r
+6,R32 R36 R55 R56 R57 R58,generic,R0603,100Ω ±5%,R_0603_1608Metric,NONE,fans.ch1.r_g
+4,R81 R82 R94 R95,generic,R0603,10kΩ ±0.1%,R_0603_1608Metric,NONE,vs_cap.r_mid_bot
+7,R2 R68 R69 R71 R72 R73 R75,generic,R0603,10kΩ ±1%,R_0603_1608Metric,NONE,aux.buck5.r_fb_bot
+11,R11 R12 R13 R20 R21 R22 R33 R37 R53 R66 R67,generic,R0603,10kΩ ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.pd[0]
+2,R70 R74,generic,R0603,1kΩ ±1%,R_0603_1608Metric,NONE,temps.ntc_coil.r_esd
+6,R19 R28 R34 R38 R54 R61,generic,R0603,1kΩ ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_sd
+4,R15 R17 R24 R26,generic,R0603,1Ω ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_hs_off
+2,R14 R23,generic,R0603,2.2Ω ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_boot
+4,R79 R80 R92 R93,generic,R0603,3.24kΩ ±0.1%,R_0603_1608Metric,NONE,vs_cap.r_f
+4,R16 R18 R25 R27,generic,R0603,3.3Ω ±5%,R_0603_1608Metric,NONE,bridge.leg_a.driver.r_hs_on
+3,R76 R104 R106,generic,R0603,3.4kΩ ±0.1%,R_0603_1608Metric,NONE,vs_bus.r_bot
+10,R43 R44 R45 R46 R47 R48 R49 R50 R51 R52,generic,R0603,33Ω ±1%,R_0603_1608Metric,NONE,mcu.kb_i_in.r
+2,R5 R8,generic,R0603,453kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_fb_top
+1,R4,generic,R0603,49.9kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_fb_bot
 1,R3,generic,R0603,54.9kΩ ±1%,R_0603_1608Metric,NONE,aux.buck5.r_fb_top
 1,R9,generic,R0603,56kΩ ±1%,R_0603_1608Metric,NONE,aux.buck12.r_uv_bot
-3,R75 R103 R105,generic,R1206,100kΩ ±0.1%,R_1206_3216Metric,NONE,vs_bus.r_top
+3,R77 R105 R107,generic,R1206,100kΩ ±0.1%,R_1206_3216Metric,NONE,vs_bus.r_top
 1,R10,generic,R1206,1MΩ ±1%,R_1206_3216Metric,NONE,aux.buck12.r_uv_top
-16,R81 R82 R83 R84 R85 R86 R87 R88 R94 R95 R96 R97 R98 R99 R100 R101,generic,R1206,249kΩ ±0.1%,R_1206_3216Metric,NONE,vs_cap.rn[0]
-1,R28,generic,R1206,4.7Ω ±1%,R_1206_3216Metric,NONE,ct.r_burden
-1,R7,generic,R2512,10Ω ±5%,R_2512_6332Metric,NONE,aux.buck12.r_in
-1,R40,generic,R2512_SHUNT_3W,2mΩ ±1%,R_2512_6332Metric,NONE,i_in.shunt
+16,R83 R84 R85 R86 R87 R88 R89 R90 R96 R97 R98 R99 R100 R101 R102 R103,generic,R1206,249kΩ ±0.1%,R_1206_3216Metric,NONE,vs_cap.rn[0]
+1,R30,generic,R1206,4.7Ω ±1%,R_1206_3216Metric,NONE,ct.r_burden
+1,R6,generic,R2512,10Ω ±5%,R_2512_6332Metric,NONE,aux.buck12.r_in
+1,R42,generic,R2512_SHUNT_3W,2mΩ ±1%,R_2512_6332Metric,NONE,i_in.shunt
 2,D1 D3,generic,Schottky 200 V 1 A SOD-123,,D_SOD-123,NONE,bridge.leg_a.driver.d_boot
 4,D5 D6 D8 D9,generic,Schottky 40 V 1 A SOD-123,,D_SOD-123,NONE,fans.ch1.d_fly
-2,C16 C17,generic,TBD 220uF 100V low-ESR,,CP_Radial_D12.5mm_P5.00mm,NONE,bridge.bank.bulk[0]
+2,C18 C19,generic,TBD 220uF 100V low-ESR,,CP_Radial_D12.5mm_P5.00mm,NONE,bridge.bank.bulk[0]
 2,D2 D4,generic,Zener 5.6 V SOD-323,,D_SOD-323,NONE,bridge.leg_a.driver.z_clamp
-2,C113 C114,generic,DNP,{ℝ+}F,C_Film_MultiPitch_P22.5_P27.5mm,NONE,tank.bank.film_dnp[0]
-24,C87 C88 C89 C90 C91 C92 C93 C94 C95 C96 C97 C98 C99 C100 C101 C102 C103 C104 C105 C106 C107 C108 C109 C110,generic,DNP,{ℝ+}F,C_1210_3225Metric,NONE,tank.bank.c0g_dnp[0]
+2,C115 C116,generic,DNP,{ℝ+}F,C_Film_MultiPitch_P22.5_P27.5mm,NONE,tank.bank.film_dnp[0]
+24,C89 C90 C91 C92 C93 C94 C95 C96 C97 C98 C99 C100 C101 C102 C103 C104 C105 C106 C107 C108 C109 C110 C111 C112,generic,DNP,{ℝ+}F,C_1210_3225Metric,NONE,tank.bank.c0g_dnp[0]
