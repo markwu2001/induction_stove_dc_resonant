@@ -1,0 +1,21 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "induction_heater_gen_parts")
+	(symbol "C_Film_DNP"
+		(pin_names (offset 1.016))
+		(exclude_from_sim no) (in_bom yes) (on_board yes)
+		(property "Reference" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "C_Film_DNP" (at 0 -3.81 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "Unpopulated TH film position (22.5/27.5 mm)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(symbol "C_Film_DNP_0_1"
+			(rectangle (start -7.62 2.54) (end 7.62 -2.54) (stroke (width 0.254) (type default)) (fill (type background)))
+		)
+		(symbol "C_Film_DNP_1_1"
+			(pin passive line (at -10.16 0.00 0) (length 2.54) (name "1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at 10.16 0.00 180) (length 2.54) (name "2" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+		)
+		(embedded_fonts no)
+	)
+)
