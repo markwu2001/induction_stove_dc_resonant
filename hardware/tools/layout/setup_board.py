@@ -114,7 +114,7 @@ def write_project(path: Path):
                     "min_clearance": 0.2,
                     "min_track_width": 0.2,
                     "min_via_diameter": 0.6,
-                    "min_through_hole_diameter": 0.3,
+                    "min_through_hole_diameter": 0.2,
                     "min_via_annular_width": 0.15,
                     "min_copper_edge_clearance": 0.3,
                     "min_hole_clearance": 0.25,
@@ -193,6 +193,12 @@ DRU = """(version 1)
 (rule "tank_clearance"
   (condition "A.NetClass == 'Tank' && B.NetClass != 'Tank'")
   (constraint clearance (min 2.5mm)))
+
+# GaN half-bridge legs: the EPC2305 pad gaps (0.4 mm) are fixed by the package, so the 84 V rule
+# is relaxed to the base 0.2 mm inside the two leg rule areas (GaN_A / GaN_B, made by route.py)
+(rule "gan_leg_local"
+  (condition "A.insideArea('GaN_A') && B.insideArea('GaN_A') || A.insideArea('GaN_B') && B.insideArea('GaN_B')")
+  (constraint clearance (min 0.2mm)))
 
 # fine-pitch IC / FET pads are fixed by the package: do not apply the HV rules pad-to-pad
 (rule "pad_to_pad_package"

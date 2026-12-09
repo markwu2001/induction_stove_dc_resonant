@@ -179,7 +179,7 @@ def satellites(p: Placer, board):
               "mcu.xtal", "mcu.led"]:
         pass
     fixed_extra = {
-        "fans.ch1.j": (130, 112, 0), "fans.ch2.j": (150, 112, 0),
+        "fans.ch1.j": (140, 90, 0), "fans.ch2.j": (158, 90, 0),
         "temps.ntc_coil.j": (112, 112, 0), "temps.ntc_spare.j": (121, 112, 0),
     }
     for a, spec in fixed_extra.items():

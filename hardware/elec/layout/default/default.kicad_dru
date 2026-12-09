@@ -12,6 +12,12 @@
   (condition "A.NetClass == 'Tank' && B.NetClass != 'Tank'")
   (constraint clearance (min 2.5mm)))
 
+# GaN half-bridge legs: the EPC2305 pad gaps (0.4 mm) are fixed by the package, so the 84 V rule
+# is relaxed to the base 0.2 mm inside the two leg rule areas (GaN_A / GaN_B, made by route.py)
+(rule "gan_leg_local"
+  (condition "A.insideArea('GaN_A') && B.insideArea('GaN_A') || A.insideArea('GaN_B') && B.insideArea('GaN_B')")
+  (constraint clearance (min 0.2mm)))
+
 # fine-pitch IC / FET pads are fixed by the package: do not apply the HV rules pad-to-pad
 (rule "pad_to_pad_package"
   (condition "A.Type == 'Pad' && B.Type == 'Pad'")

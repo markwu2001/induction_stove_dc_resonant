@@ -131,25 +131,55 @@ DRV_EN, FAN1/2_PWM, TACH1/2).
 
 ## Open TODOs
 
-1. **Verify STDRIVEG600 pinout** (all 16 pin numbers are placeholders), SD polarity, VCC
-   range/UVLO at 5.2 V, and whether its internal bootstrap diode makes the external one
-   redundant. If it does not fit, implement `GateDriverLMG1210` / `GateDriverSTDRIVEG211`.
-2. **Replace placeholder footprints**: EPC2305 (use EPC land pattern / EPC90142 layout),
-   ACS37030 LZ package (also confirm pin numbers), PA1005.100NL CT (also confirm pins),
-   film-cap multi-pitch pattern body size.
-3. LM5164: RON (f_sw), BST cap, EN/UVLO divider, COT ripple-injection network; inductor
-   value (100 uH placeholder). Move to LM5169 (120 V) when stocked.
-4. TPS62933: RT, SS, inductor (10 uH placeholder) per datasheet.
-5. Crystal load caps (12 pF placeholder) for the chosen 24 MHz crystal.
-6. Confirm OPA2365 and INA241 (KiCad INA241A2xDDF symbol) pin maps against TI datasheets.
-7. Confirm XT90PW-M + / - pad assignment.
-8. Pick MPNs for all generic parts (table below) and for the 220 uF / 100 V bulk caps.
-9. Placement + routing in KiCad: power loop per section 11 of the review (EPC90142 copy),
-   Kelvin routing of the shunt, >= 4 mm creepage + slots around the tank, heatsink holes.
-   Consider atopile layout reuse for the two legs.
-10. Optional: KEMET KC-LINK (2x CKC33C224KCGACAUTO) cap-bank variant and REDCUBE input
-    terminals (review options) are not drawn.
-11. Firmware-relevant: COMP->HRTIM FLT/EEV internal mapping (RM0440) still unverified.
+Resolved locally (see git log): STDRIVEG600, EPC2305 (7 pads, no Kelvin pad), INA241A2, OPA2365,
+LM5164 and TPS62933 pinouts/values were checked against the manufacturer datasheets; the
+EPC2305 / ACS37030 LZ / PA1005 footprints are now drawn from the datasheet land-pattern
+drawings. Each driver's SD/OD pin also serves as an over-temperature output, so every driver
+gets a 1 kOhm series resistor from the shared `DRV_EN` net.
+
+Still **not verified** (datasheet unavailable, drawing not to scale, or unbranded part):
+
+1. XT90PW-M + / - pad assignment (the datasheet drawing shows no polarity).
+2. PA1005.100NL pad geometry (hand-transcribed from a drawing that is not to scale).
+3. EPC2305 solder-mask / paste openings (approximate; compare with EPC90143 / EPC's library
+   before ordering).
+4. ACS37030 LZ drawing is marked "preliminary / reference only".
+5. Film cap body size and pitch (unbranded part), 220 uF bulk cap MPN, 68 uH buck inductor
+   MPN (Isat > 1.8 A, SRN6045 footprint assumed), crystal load caps.
+6. JLCPCB 2 oz outer / 1 oz inner 4-layer stackup availability and the rule values in
+   `*.kicad_dru` (0.2 mm track/space, 0.8/0.4 mm vias, 0.2 mm min drill are conservative
+   guesses, not checked against JLCPCB's current capability page).
+7. COMP->HRTIM FLT/EEV internal mapping (RM0440) still unverified.
+8. Optional KEMET KC-LINK cap-bank variant and REDCUBE terminals are not drawn.
+
+## Layout status (KiCad 9, `elec/layout/{default,c0g}`)
+
+**This is a first-pass, scripted layout, not a finished board.** Regenerate with
+`tools/layout/build_layout.sh elec/layout/<target>/<target>.kicad_pcb`, which runs, in order:
+`setup_board.py` (170 x 120 mm outline, 4-layer stackup F/In1(GND)/In2/B, 2 oz outer,
+net classes + `.kicad_dru` rules: 0.6 mm for the 84 V nets, 2.5 mm for the tank nets,
+relaxed to 0.2 mm inside the two GaN-leg rule areas because the EPC2305 pad gaps are 0.4 mm),
+`place.py` (all 299 parts placed in functional zones) and `route.py` (hand-defined copper
+pours for VBUS / SW_A / SW_B / BAT_*, GND vias into the unbroken In1 plane under both GaN
+legs, GND via stubs, then a small pure-python grid autorouter for the remaining nets).
+KiCad's bundled python has no pcbnew stackup API, so the stackup is text-patched.
+
+State after the last run (`kicad-cli pcb drc`):
+
+- **Fully routed: most signal and gate nets.** Not routed (shown as unconnected in DRC,
+  about 160 items on each target): the **entire resonant tank** (CAP_HI, CAP_LO_COIL1,
+  TANK_B, TANK_A_HALL: the autorouter cannot do 2.5 mm clearance wide copper) and a few
+  dozen signal nets (listed in the route.py output; e.g. LATCH_RST_N, FAULT, I_TANK, some
+  3V3 / 12V branches).
+- Remaining DRC errors: 2 tank-clearance violations of 0.04 mm (2.46 vs 2.5 mm), dangling
+  vias/tracks (stitching vias whose pour was not filled), 2 isolated-copper warnings.
+- **Not done**: tank copper (needs manual routing with slots for >= 4 mm creepage), thermal
+  / current-density check of the 2 oz pours (VBUS trunk is ~2.4 mm wide on F.Cu plus a B.Cu
+  mirror), Kelvin routing of the shunt, heat-sink holes, silkscreen clean-up, and a review of
+  the power loop against EPC90143 (the loop is: bus-cap row, loop caps, HS, LS, via to In1
+  directly underneath; its inductance has not been simulated or measured).
+- Gotcha: a fresh `ato build` PCB fails if a custom footprint contains an `fp_circle` on
+  F.SilkS; the generated footprints use lines instead.
 
 ## Parts without a verified MPN and/or footprint
 
@@ -157,15 +187,15 @@ Full list with notes: `parts/PARTS.md`. Summary:
 
 | Part | MPN status | Footprint status |
 |---|---|---|
-| EPC2305 | from review | **placeholder** (generated) |
-| STDRIVEG600 | from review | SOIC-16 OK, **pin numbers placeholder** |
-| ACS37030LLZATR-040B3 (LCSC C22406095) | from review | **placeholder**, pins unverified |
-| PA1005.100NL CT | from review | **placeholder**, pins unverified |
+| EPC2305 | from review | drawn from datasheet; mask/paste approximate |
+| STDRIVEG600 | from review | SOIC-16, pinout verified |
+| ACS37030LLZATR-040B3 (LCSC C22406095) | from review | drawn from preliminary drawing |
+| PA1005.100NL CT | from review | drawn from a not-to-scale drawing |
 | MKPH 0.22 uF / 1200 V film | generic (review: unbranded) | generated multi-pitch 22.5/27.5 mm, body size TBD |
 | Bulk 220 uF / 100 V electrolytic | **TBD** (review) | CP_Radial_D12.5mm_P5.00mm, confirm can size |
 | 74LVC1G74 / 1G32 / 1G08 | class only, suffix TBD | VSSOP-8 / SOT-23-5 (KiCad) |
 | 24 MHz crystal, Schottkys (200 V, 40 V), 5.6 V zener, fan N-MOSFET, LEDs, NTCs | generic | KiCad standard |
-| Inductors (12 V / 5.2 V bucks) | generic, values TBD | Bourns SRN8040 / SRN6045 footprints |
+| Inductors (12 V / 5.2 V bucks) | generic, 68 uH / 6.8 uH | Bourns SRN8040 / SRN6045 footprints |
 | 2 mOhm 3 W shunt | generic | 2512 (consider 4-terminal) |
 | All R/C passives | generic (value + tolerance + voltage set in .ato) | KiCad standard |
 | ATO fuse holder, headers, fan headers, M3/M5 holes | generic | KiCad standard |
