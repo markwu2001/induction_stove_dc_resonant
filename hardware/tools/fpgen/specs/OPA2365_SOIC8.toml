@@ -1,0 +1,20 @@
+name = "OPA2365_SOIC8"
+mpn = "OPA2365"
+step = "../../../parts_review_datasheets/step/OPA2365/SOIC-8_L4.9-W3.9-H1.7-LS6.0-P1.27.step"
+existing = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/Package_SO.pretty/SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod"
+datasheet = "OPA2365.pdf"
+datasheet_ref = "TI D0008A package outline + example board layout"
+kind = "gullwing_dual"
+pins = 8
+pitch = 1.27
+span = [5.80, 6.19]
+body_d = [4.81, 5.00]
+body_e1 = [3.81, 3.98]
+height_max = 1.75
+lead_b = [0.31, 0.51]
+lead_l = [0.41, 1.27]
+[ref_land]
+pad_len = 1.55
+pad_w = 0.60
+center_span = 5.40
+source = "TI D0008A example land"

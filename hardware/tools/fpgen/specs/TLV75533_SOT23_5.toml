@@ -1,0 +1,22 @@
+name = "TLV75533_SOT23_5"
+mpn = "TLV75533"
+step = "../../../parts_review_datasheets/step/TLV75533/SOT-23-5_L2.9-W1.6-H1.1-LS2.8-P0.95.step"
+existing = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/Package_TO_SOT_SMD.pretty/SOT-23-5.kicad_mod"
+datasheet = "TLV755P.pdf"
+datasheet_ref = "TI DBV0005A package outline + example board layout"
+kind = "gullwing_dual"
+pins = 5
+pitch = 0.95
+left_slots = [0, 1, 2]
+right_slots = [0, 2]
+span = [2.60, 3.00]
+body_d = [2.75, 3.05]
+body_e1 = [1.45, 1.75]
+height_max = 1.45
+lead_b = [0.30, 0.50]
+lead_l = [0.30, 0.60]
+[ref_land]
+pad_len = 1.10
+pad_w = 0.60
+center_span = 2.60
+source = "TI DBV0005A example land"

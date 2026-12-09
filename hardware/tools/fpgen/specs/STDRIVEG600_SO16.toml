@@ -1,0 +1,20 @@
+name = "STDRIVEG600_SO16"
+mpn = "STDRIVEG600"
+step = "../../../parts_review_datasheets/step/STDRIVEG600/SO-16_L9.9-W3.9-H1.5-P1.27-LS6.0-BL.step"
+existing = "../../../parts/STDRIVEG600/SOIC-16_3.9x9.9mm_P1.27mm.kicad_mod"
+datasheet = "STDRIVEG600.pdf"
+datasheet_ref = "DS13548 Rev 1, Table 7 + Fig. 17, p.21"
+kind = "gullwing_dual"
+pins = 16
+pitch = 1.27
+span = [5.80, 6.20]
+body_d = [9.80, 10.00]
+body_e1 = [3.80, 4.00]
+height_max = 1.75
+lead_b = [0.31, 0.51]
+lead_l = [0.40, 1.27]
+[ref_land]
+pad_len = 1.25
+pad_w = 0.55
+center_span = 5.35
+source = "ST suggested land (0.55 wide, 4.1 gap, 6.6 outer)"

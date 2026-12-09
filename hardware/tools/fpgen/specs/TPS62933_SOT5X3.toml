@@ -1,0 +1,20 @@
+name = "TPS62933_SOT5X3"
+mpn = "TPS62933"
+step = "../../../parts_review_datasheets/step/TPS62933/SOT-583-8_L2.1-W1.2-P0.50-LS1.6-BR.step"
+existing = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/Package_TO_SOT_SMD.pretty/SOT-583-8.kicad_mod"
+datasheet = "TPS62933.pdf"
+datasheet_ref = "TI DRL0008A package outline + example board layout"
+kind = "gullwing_dual"
+pins = 8
+pitch = 0.50
+span = [1.50, 1.70]
+body_d = [2.00, 2.20]
+body_e1 = [1.10, 1.30]
+height_max = 0.60
+lead_b = [0.17, 0.27]
+lead_l = [0.20, 0.40]
+[ref_land]
+pad_len = 0.67
+pad_w = 0.30
+center_span = 1.48
+source = "TI DRL0008A example land"

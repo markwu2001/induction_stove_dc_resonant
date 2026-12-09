@@ -1,0 +1,11 @@
+[package]
+name = "fpgen"
+version = "0.1.0"
+edition = "2021"
+description = "Generate KiCad footprints from supplier STEP models + IPC-7351 rules and cross-check them against datasheet dimensions"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"

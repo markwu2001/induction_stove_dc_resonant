@@ -1,0 +1,15 @@
+name = "STM32G474VBT6_LQFP100"
+mpn = "STM32G474VBT6"
+step = "../../../parts_review_datasheets/step/STM32G474VBT6/LQFP-100_L14.0-W14.0-H1.4-LS16.0-P0.50.step"
+existing = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/Package_QFP.pretty/LQFP-100_14x14mm_P0.5mm.kicad_mod"
+datasheet = "STM32G474VB.pdf"
+datasheet_ref = "DS12288 Rev 6, Table 119 (LQFP100), p.219"
+kind = "gullwing_quad"
+pins = 100
+pitch = 0.50
+span = [15.80, 16.20]
+body_d = [13.80, 14.20]
+body_e1 = [13.80, 14.20]
+height_max = 1.60
+lead_b = [0.17, 0.27]
+lead_l = [0.45, 0.75]
