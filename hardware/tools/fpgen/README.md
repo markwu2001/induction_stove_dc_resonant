@@ -19,9 +19,12 @@ Per spec it does:
 4. Compares the generated pads with the footprint already in the design (informational WARNs only).
 5. Writes `<name>.kicad_mod` (pads, fab/silk/courtyard, `(model ...)` with centring offset) and `REPORT.md`.
 
+A spec with a `manufacturer_footprint` key instead copies the manufacturer's own .kicad_mod (renamed, 3D model attached)
+and compares its pads with the footprint in the design (see `specs/EPC2305_mfr.toml`).
+
 Supported families: `gullwing_dual` (SOIC, SOT-23-n with `left_slots`/`right_slots`, SOT-5x3, VSSOP) and
-`gullwing_quad` (LQFP). Not covered yet: exposed pads (LM5164 HSOIC), LGA/QFN GaN (EPC2305), THT parts
-(XT90PW-M, film caps), PA1005 and the ACS37030 IP pads.
+`gullwing_quad` (LQFP). Not covered yet: exposed pads (LM5164 HSOIC), PA1005, the ACS37030 IP pads and film caps
+(EPC2305 and XT90PW-M use the manufacturer passthrough).
 
 Limits to know about:
 

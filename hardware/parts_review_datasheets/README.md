@@ -8,9 +8,14 @@ footprint for the ones fetched this round (3D models live in step/): C3040689 XT
 C431632 STM32G474VET6 (same LQFP-100 package as the VBT6; C-number for the exact VBT6 not found), C404027 TLV75533.
 Earlier EasyEDA fetches (ACS37030, INA241A2, OPA2365, TPS62933) stay in `../parts_review_lcsc/`.
 
-Missing:
-- EPC2305 STEP (`https://epc-co.com/epc/documents/STEP/D0606F.step`) and EPC's KiCad library
-  (`.../KiCad/EPC-KiCad-Library.zip`): the links work in a browser but EPC's Cloudflare blocks scripted downloads.
+Manufacturer sources added 2026-12-10 (files from Mark): `mfr_libs/epc_kicad/` (EPC KiCad library: footprint
+D0606F_200V and STEP D0606F for EPC2305, also copied to `step/EPC2305/`), `mfr_libs/item3/` (ST STDRIVEG600
+datasheet with the suggested land, Amass XT90PW30-M spec, official KiCad XT90PW-M footprint, LCSC C3655710 and C3040689
+libraries; see its README.txt). Footprint policy (Mark): manufacturer recommended land first, then the `fpgen`
+generator, ahead of the KiCad stock library; LCSC/EasyEDA parts are acceptable.
+
+Still missing:
 - 0.22 uF / 1200 V film caps: no MPN chosen (unbranded part in the BoM), so no datasheet or model exists.
 - LM5164, 74LVC1G74/G32/G08 STEP: only KiCad's stock models are on this Mac; no vendor STEP fetched.
 - Digi-Key/Mouser pages were not used (they need a login or block scripts).
+mfr_libs/epc_kicad keeps only the EPC2305 files (D0606F); the full library is EPC's EPC-KiCad-Library.zip.

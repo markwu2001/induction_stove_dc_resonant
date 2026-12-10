@@ -1,0 +1,6 @@
+name = "EPC2305_D0606F_EPC"
+mpn = "EPC2305"
+manufacturer_footprint = "../../../parts_review_datasheets/mfr_libs/epc_kicad/KiFootprints/D0606F_200V.kicad_mod"
+source = "EPC KiCad library (EPC-KiCad-Library.zip), footprint D0606F_200V, STEP D0606F"
+step = "../../../parts_review_datasheets/step/EPC2305/D0606F.step"
+existing = "../../../parts/EPC2305/EPC2305_QFN_3x5mm.kicad_mod"

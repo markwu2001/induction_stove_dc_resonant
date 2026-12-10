@@ -1,0 +1,6 @@
+name = "XT90PW-M_Amass_KiCad"
+mpn = "XT90PW-M"
+manufacturer_footprint = "../../../parts_review_datasheets/mfr_libs/item3/AMASS_XT90PW-M_1x02_P10.90mm_Horizontal.kicad_mod"
+source = "official KiCad library footprint, verified by Mark against the Amass spec mounting drawing"
+step = "../../../parts_review_datasheets/step/XT90PW-M/CONN-TH_XT90PW-M.G.Y.step"
+existing = "../../../parts/XT90PW_M/AMASS_XT90PW-M_1x02_P10.90mm_Horizontal.kicad_mod"

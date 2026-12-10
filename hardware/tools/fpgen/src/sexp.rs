@@ -93,7 +93,7 @@ pub fn pads(src: &str) -> Vec<Pad> {
         }
         let l = it.list();
         let number = l.get(1).and_then(|x| x.atom()).unwrap_or("").to_string();
-        if number.is_empty() || l.get(2).and_then(|x| x.atom()) != Some("smd") {
+        if number.is_empty() || !matches!(l.get(2).and_then(|x| x.atom()), Some("smd") | Some("thru_hole")) {
             continue;
         }
         let on_cu = it.find("layers").map(|ly| ly.list().iter().any(|a| a.atom().map_or(false, |s| s == "F.Cu" || s == "F&Cu" || s == "*.Cu"))).unwrap_or(false);
