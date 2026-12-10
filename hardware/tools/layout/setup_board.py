@@ -119,7 +119,7 @@ def write_project(path: Path):
                     "min_through_hole_diameter": 0.2,
                     "min_via_annular_width": 0.1,
                     "min_copper_edge_clearance": 0.3,
-                    "min_hole_clearance": 0.25,
+                    "min_hole_clearance": 0.25,   # JLCPCB PTH-to-track is 0.28: NPTH-to-GND-pour sits at 0.25, vias/PTH checked by hand
                     "min_hole_to_hole": 0.5,
                     "min_microvia_diameter": 0.2,
                     "min_microvia_drill": 0.1,

@@ -235,3 +235,11 @@ TLV75533PDBVR, STM32G474VBT6, XT90PW-M.
   LCSC STEP (no official Pulse STEP found); leads align on the 1.85 mm pads. Not verifiable: row-to-row distance
   (7.1 mm taken from the STEP) and the 1.27 vs 1.52 mm pad height difference.
 * **Layout/DRC**: default 201 unconnected, 6 clearance; c0g 194 unconnected, 4 clearance. Open: tank, many signals.
+
+### JLCPCB values cross-check (routing-tools `rules.json`, 2026-12-10)
+Same source as above (capability page, no 4L/6L or outer/inner split). Board DRC is already at or stricter than
+every value (min clearance/track 0.2 vs 0.09, edge 0.3 vs 0.2, hole-to-hole 0.5 vs 0.45, via 0.4/0.2 vs 0.25/0.15).
+Nothing changed. Only exception: PTH-to-track is 0.28 (recommended 0.35) vs our 0.25 hole clearance; setting it to
+0.28 flags 18 NPTH-hole-to-GND-pour spots per board (0.2505 mm), so NPTH holes stay at 0.25 (JLCPCB NPTH figure unknown).
+Still unknown (jlcpcb._missing): 4L/6L dielectric thicknesses and impedance, outer vs inner 1 oz trace/space,
+filled-via surcharge and ordering-page warnings.
