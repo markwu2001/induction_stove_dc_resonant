@@ -15,6 +15,7 @@ Nothing here is a substitute for review: see hardware/README.md "Layout status".
 import fnmatch
 import heapq
 import math
+import os
 import sys
 import time
 from array import array
@@ -638,12 +639,12 @@ def main():
     pcb = sys.argv[1]
     fill = "--no-fill" not in sys.argv
     board = pcbnew.LoadBoard(pcb)
-    for t in list(board.GetTracks()):
-        board.Remove(t)
-    for z in list(board.Zones()):
-        board.Remove(z)
-    board.Save(pcb)                      # reload: avoids dangling python wrappers after Remove()
-    board = pcbnew.LoadBoard(pcb)
+    old = list(board.GetTracks()) + list(board.Zones())
+    if old:                              # clear in a separate process: python wrappers dangle after Remove()
+        for t in old:
+            board.Remove(t)
+        board.Save(pcb)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
     m = Model(board)
     t0 = time.time()
     rt = Router(m)

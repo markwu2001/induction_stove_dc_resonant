@@ -28,7 +28,12 @@ def local(v):
 
 def fp_map(board):
     """atopile_address -> footprint"""
-    return {f.GetFieldText("atopile_address"): f for f in board.GetFootprints()}
+    out = {}
+    for f in list(board.GetFootprints()):
+        if not hasattr(f, "GetFieldText"):
+            f = pcbnew.Cast_to_FOOTPRINT(f)
+        out[f.GetFieldText("atopile_address")] = f
+    return out
 
 
 def net(board, name):

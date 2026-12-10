@@ -56,3 +56,36 @@ Under C everything touching J8/J9, TANK_B, CAP_LO_COIL1 and the vs_coil sense ne
 
 Unverified: estimates use my own pad coordinates and straight-segment routing, no router run. The film cap body
 extent (assumed x 161-189) was read from pad positions, not the 3D model.
+
+## Status: proposal A APPLIED (Mark approved on the decision card, 2026-12-10)
+T1 is placed at 180 deg in `tools/layout/place.py` (`p.put("ct.ct", 115.0, 25.0, 180)`), both `default` and `c0g`
+boards re-placed and re-routed with `tools/layout/build_layout.sh`.
+
+New T1 pad positions (board mm, T1 centre stays (145.0, 55.0)):
+| Pad | Net | Before | After |
+|---|---|---|---|
+| 8 | TANK_A_HALL | (147.62, 55.00) | **(142.38, 55.00)** |
+| 7 | CAP_HI | (142.38, 55.00) | **(147.62, 55.00)** |
+| 1 | secondary S1 (dot) | (146.85, 51.45) | (143.15, 58.55) |
+| 3 | secondary S2 (VMID_1V65) | (143.15, 51.45) | (146.85, 58.55) |
+| 4 / 5 / 6 (unused) | | y=58.55 | y=51.45 |
+The secondary row flipped from the top (y 51.45) to the bottom (y 58.55) of the CT; R29/R30 re-placed at (143.3, 60.4) and (139.2, 58.9).
+
+### Routing thread: redraw these polygons (everything else is unchanged by the rotation)
+- TANK_A_HALL: U7 pin 2 (133.77, 50.61) -> T1 pin 8 (142.38, 55.0). It is now a short, straight path with no pass by pin 7.
+- CAP_HI: T1 pin 7 (147.62, 55.0) -> film/C0G bank (CAP_HI pad x=161). Now leaves T1 on its right side.
+- Tracks/keepouts at the CT secondary: pins 1, 3 and burden R30 (4.7 ohm) / R29 (AA filter), now on the south side.
+Do not reuse polygons that were drawn on the old pin positions.
+
+### Polarity check (no netlist change)
+atopile maps P1 -> pin 8 (dot), P2 -> pin 7, S1 -> pin 1 (dot), S2 -> pin 3. A 180 deg board rotation
+only moves the footprint; pad numbers, nets and dots stay attached to the same pins. Current still enters the dotted
+primary pin 8 from Hall A (TANK_A_HALL) and leaves pin 7 to CAP_HI, so the secondary polarity (pin 1 dotted,
+`ct.S1 -> aa.inp`) is unchanged. No change to `current_sense.ato` is needed. Not verified: the real part's dot
+position on the physical package versus the footprint silk (same unverifiable item as the PA1005 notes).
+
+### Result
+DRC after re-route: default 199 unconnected / 6 clearance, c0g 190 unconnected / 4 clearance (the tank nets are
+still unrouted by the grid router; the routing thread draws them). `ato build` 38/38 on both targets (built from
+scratch PCBs; note that atopile 0.15.9 cannot re-load a KiCad-saved layout PCB because of the `(tenting (front yes)...)`
+token, so run `ato build` on a deleted PCB and then `build_layout.sh`).

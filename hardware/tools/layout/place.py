@@ -14,6 +14,7 @@ Floorplan (board-local mm, board 170 x 120, origin top-left):
 """
 import math
 import re
+import os
 import sys
 from collections import defaultdict
 
@@ -128,7 +129,7 @@ def sensors_and_tank(p: Placer):
     # Hall sensors on the leg outputs (IP pads at the bottom edge -> current flows left to right)
     p.put("hall_a.u", 102.5, 18.6, 0)
     p.put("hall_b.u", 102.5, 46.1, 0)
-    p.put("ct.ct", 115.0, 25.0, 0)
+    p.put("ct.ct", 115.0, 25.0, 180)   # rotated 180: pin 8 (TANK_A_HALL in) faces Hall A, pin 7 (CAP_HI) faces the cap bank; docs/tank-replacement-proposal.md
     # film caps: 4 positions stacked, 32.5 mm wide (populated in `default`, DNP in `c0g`)
     nat = lambda k: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", k)]
     film = sorted((a for a in p.fps if a.startswith("tank.bank.film")), key=nat)
@@ -263,13 +264,13 @@ def satellites(p: Placer, board):
 def main():
     pcb = sys.argv[1]
     board = pcbnew.LoadBoard(pcb)
-    # clear any previous routing
-    for t in list(board.GetTracks()):
-        board.Remove(t)
-    for z in list(board.Zones()):
-        board.Remove(z)
-    board.Save(pcb)                      # reload: avoids dangling python wrappers after Remove()
-    board = pcbnew.LoadBoard(pcb)
+    # clear any previous routing in a separate process step: python wrappers dangle after Remove()
+    old = list(board.GetTracks()) + list(board.Zones())
+    if old:
+        for t in old:
+            board.Remove(t)
+        board.Save(pcb)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
     p = Placer(board)
     for fp in board.GetFootprints():
         fp.SetOrientationDegrees(0)
