@@ -31,7 +31,23 @@ TANK_NETS = {"CAP_HI", "CAP_LO_COIL1", "TANK_B", "TANK_A_HALL"}
 GATE_PAT = ("HON", "HOFF", "LON", "LOFF", "*-G", "*-G-1", "G", "*driver-H*", "*driver-L*")
 RAILS = {"12V", "5V2_GATE", "3V3", "3V3A"}
 CLR = 0.2
-VIA_D, VIA_DR = 0.8, 0.4
+VIA_SIG = (0.4, 0.2, 1)      # diameter, drill, via_ok clearance check in grid cells (0.1 mm)
+VIA_PWR = (0.6, 0.3, 2)
+POWER_VIA_NETS = BUS_NETS | TANK_NETS | {"12V", "5V2_GATE"}
+
+
+def via_spec(name):
+    return VIA_PWR if name in POWER_VIA_NETS else VIA_SIG
+
+
+# GaN leg rule areas (also made into KiCad rule areas): inside them bus-net clearance is relaxed to 0.2 mm
+LEG_OY = {"A": 0.0, "B": 27.5}
+GAN_BOXES = {f"GaN_{k}": (81.0, 9.0 + oy, 93.0, 29.0 + oy) for k, oy in LEG_OY.items()}
+
+
+def in_gan(r):
+    return any(b[0] - 0.01 <= r[0] and r[2] <= b[2] + 0.01 and b[1] - 0.01 <= r[1] and r[3] <= b[3] + 0.01
+               for b in GAN_BOXES.values())
 
 
 def clr_of(name):
@@ -136,7 +152,7 @@ class Model:
                 d = dict(ref=fp.GetReference(), num=p.GetNumber(), r=r, ls=ls, net=name,
                          c=((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), thru=thru, comp=None)
                 self.pads[name].append(d)
-                self.items.append(Item(ls, r, self.nid_of(name), clr_of(name)))
+                self.items.append(Item(ls, r, self.nid_of(name), CLR if in_gan(r) else clr_of(name)))
         # board edge and the (rounded-corner) outline keepout
         m = 0.5
         for r in [(-5, -5, BW + 5, m), (-5, BH - m, BW + 5, BH + 5), (-5, -5, m, BH + 5), (BW - m, -5, BW + 5, BH + 5)]:
@@ -154,7 +170,7 @@ class Model:
     def hole(self, x, y, r):
         self.holes[(int(x // 3), int(y // 3))].append((x, y, r))
 
-    def hole_ok(self, x, y, r=0.2, gap=0.6):
+    def hole_ok(self, x, y, r=0.2, gap=0.5):
         bx, by = int(x // 3), int(y // 3)
         for i in (bx - 1, bx, bx + 1):
             for j in (by - 1, by, by + 1):
@@ -194,7 +210,9 @@ class Model:
         self.add_item(Item([li], (min(x0, x1) - h, min(y0, y1) - h, max(x0, x1) + h, max(y0, y1) + h),
                            self.nid_of(name), clr_of(name)))
 
-    def via(self, x, y, name, dia=VIA_D, drill=VIA_DR):
+    def via(self, x, y, name, dia=None, drill=None):
+        if dia is None:
+            dia, drill = via_spec(name)[:2]
         if not self.hole_ok(x, y, drill / 2, 0.05):      # already a via/hole here
             return
         self.hole(x, y, drill / 2)
@@ -215,18 +233,15 @@ class Model:
         for li in layers:
             self.pending.setdefault((name, li, thermal), []).append(r)
         self.zrects[name].append((layers, r))
-        self.add_item(Item(layers, r, self.nid_of(name), clr_of(name)))
+        self.add_item(Item(layers, r, self.nid_of(name), CLR if in_gan(r) else clr_of(name)))
 
 
 # ---------------------------------------------------------------------------- power copper
-LEG_OY = {"A": 0.0, "B": 27.5}
-GAN_AREAS = []
 
 
 def power_copper(m: Model):
     for leg, oy in LEG_OY.items():
         # VBUS: bus-cap row, corridor, bar over the loop caps, fingers into the HS drain strips
-        m.zone([0], "VBUS", (75.9, 6.3 + oy, 98.1, 7.45 + oy))
         m.zone([0], "VBUS", (93.6, 6.3 + oy, 98.1, 14.9 + oy))
         m.zone([0], "VBUS", (81.5, 11.9 + oy, 98.1, 14.9 + oy))
         for x0, x1 in [(85.50, 85.95), (87.20, 87.65), (88.90, 89.93)]:
@@ -243,33 +258,44 @@ def power_copper(m: Model):
         for x0, x1 in [(84.07, 85.10), (86.35, 86.80), (88.05, 88.50)]:
             m.zone([0], "GND", (x0, 26.0 + oy, x1, 26.6 + oy), thermal=False)
         for x in (84.4, 85.6, 86.8, 88.0, 89.2):
-            m.via(x, 27.5 + oy, "GND")
+            m.via(x, 27.5 + oy, "GND", 0.6, 0.3)
         # loop caps: GND pad (top) -> stub up -> via
         for x in (82.5, 85.5, 88.5, 91.5):
             m.track(x, 10.65 + oy, x, 9.6 + oy, 0.6, 0, "GND")
-            m.via(x, 9.6 + oy, "GND")
+            m.via(x, 9.6 + oy, "GND", 0.6, 0.3)
             m.gnd_done.add(("loop", round(x, 1), oy))
-        GAN_AREAS.append((f"GaN_{leg}", (83.0, 10.8 + oy, 91.0, 29.0 + oy)))
-    # VBUS trunk from the shunt to the bulk caps and both legs (F + B mirror, stitched)
-    trunk = [(49.35, 12.3, 55.9, 16.2), (53.48, 6.3, 55.9, 50.2), (53.48, 6.3, 98.1, 7.45), (53.48, 33.8, 98.1, 34.95)]
-    for r in trunk[:2]:
+    # ---- 1 oz copper: widths from IPC-2221 external, dT = 20 K  (I = 0.048 dT^0.44 A^0.725, A in mil^2)
+    #   17 A  single outer layer: 9.8 mm;   8.5 A (F + B paralleled): 3.8 mm each
+    #   20 A rms tank:           12.3 mm;   10 A  (F + B paralleled): 4.7 mm each
+    # VBUS trunk from the shunt to the bulk caps and both legs: F + B, 5.5 mm wide, stitched
+    for r in [(49.35, 12.3, 57.0, 16.2), (51.5, 6.3, 57.0, 50.2)]:
         m.zone([0, 2], "VBUS", r)
-    for r in trunk[2:]:
-        m.zone([0], "VBUS", r)
-    for y in (9, 12, 15, 18, 27, 30, 36, 39, 42, 45):
-        m.via(54.7, float(y), "VBUS")
-    # BAT_FUSED: fuse -> shunt
-    m.zone([0], "BAT_FUSED", (32.2, 11.9, 44.65, 16.6))
-    # BAT_RAW: bolt -> fuse, and down the left side to the XT90
+    for oy in LEG_OY.values():
+        m.zone([0, 2], "VBUS", (57.0, 5.0 + oy, 75.9, 10.5 + oy))        # feed row to the bus-cap strip
+        m.zone([0], "VBUS", (75.9, 6.3 + oy, 98.1, 7.45 + oy))
+        for x in (60.0, 66.0, 72.0):
+            m.via(x, 7.7 + oy, "VBUS")
+    for x in (52.2, 56.2):
+        for y in (9, 12, 15, 18, 27, 30, 36, 39, 42, 45):
+            m.via(float(x), float(y), "VBUS")
+    # switch node bars: F + B (tank current), stitched
+    for leg, oy in LEG_OY.items():
+        m.zone([2], f"SW_{leg}", (83.9, 19.5 + oy, 102.2, 21.9 + oy))
+        for x in (91.0, 93.5, 96.0, 98.5):
+            m.via(x, 20.7 + oy, f"SW_{leg}")
+    # BAT_FUSED: fuse -> shunt (F + B)
+    m.zone([0, 2], "BAT_FUSED", (32.2, 11.9, 44.65, 16.6))
+    for x in (39.0, 41.0):
+        m.via(x, 14.25, "BAT_FUSED")
+    # BAT_RAW: bolt -> fuse, and down the left side to the input terminal block (F + B, 3.3 mm)
     m.zone([0, 2], "BAT_RAW", (4.7, 11.9, 28.6, 16.6))
-    m.zone([0, 2], "BAT_RAW", (18.5, 11.9, 21.7, 59.0))
-    m.zone([0, 2], "BAT_RAW", (18.5, 57.4, 29.6, 64.6))
-    for y in range(18, 58, 4):
-        m.via(20.1, float(y), "BAT_RAW")
+    m.zone([0, 2], "BAT_RAW", (18.4, 11.9, 21.7, 62.9))
+    for y in range(18, 48, 4):
+        m.via(20.05, float(y), "BAT_RAW")
 
 
 def rule_areas(board):
-    for name, (x0, y0, x1, y1) in GAN_AREAS:
+    for name, (x0, y0, x1, y1) in GAN_BOXES.items():
         z = pcbnew.ZONE(board)
         z.SetIsRuleArea(True)
         z.SetDoNotAllowTracks(False)
@@ -410,17 +436,21 @@ class Router:
                             return False
             return True
 
+        k = via_spec(name)[2]
+        vo = ((0, 0), (k, 0), (-k, 0), (0, k), (0, -k), (k, k), (-k, k), (k, -k), (-k, -k))
+        vr = via_spec(name)[1] / 2
+
         def via_ok(idx):
             li = idx // plane
             r = idx % plane
             j, i = divmod(r, nx)
-            if i < 4 or j < 4 or i > nx - 5 or j > ny - 5:
+            if i < 6 or j < 6 or i > nx - 7 or j > ny - 7:
                 return False
-            if not self.m.hole_ok(i * grid.res, j * grid.res):
+            if not self.m.hole_ok(i * grid.res, j * grid.res, vr):
                 return False
             for l2 in range(3):
                 c = cells[l2]
-                for di, dj in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3), (2, 2), (-2, 2), (2, -2), (-2, -2)):
+                for di, dj in vo:
                     v = c[r + dj * nx + di]
                     if v != 0 and v != n:
                         return False
@@ -560,14 +590,14 @@ def gnd_stubs(m: Model, rt: Router):
                 ok = True
                 for l2 in range(3):
                     c = grid.cells[l2]
-                    for di, dj in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3), (2, 2), (-2, 2), (2, -2), (-2, -2)):
+                    for di, dj in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
                         v = c[idx + dj * grid.nx + di]
                         if v != 0 and v != n:
                             ok = False
                             break
                     if not ok:
                         break
-                if not ok or not m.hole_ok(cx + dx * 0.1, cy + dy * 0.1):
+                if not ok or not m.hole_ok(cx + dx * 0.1, cy + dy * 0.1, 0.1):
                     continue
                 # stub path: horizontal then vertical on the pad layer, must be free
                 px, py = grid.cell_xy(ci, cj)
@@ -612,6 +642,8 @@ def main():
         board.Remove(t)
     for z in list(board.Zones()):
         board.Remove(z)
+    board.Save(pcb)                      # reload: avoids dangling python wrappers after Remove()
+    board = pcbnew.LoadBoard(pcb)
     m = Model(board)
     t0 = time.time()
     rt = Router(m)

@@ -4,9 +4,11 @@
 usage (KiCad python):  setup_board.py <board.kicad_pcb>
 Writes <board>.kicad_pro and <board>.kicad_dru next to the board.
 
-Stackup (JLC04161H-7628-style 1.6 mm, 4 layers) with 2 oz outer / 1 oz inner copper.
-UNVERIFIED against JLCPCB's current stackup table: confirm the 2 oz outer / 1 oz inner
-option and the dielectric thicknesses in JLCPCB's order form before ordering.
+Stackup (JLC04161H-7628-style 1.6 mm, 4 layers) with 1 oz copper on all layers (decision: 1 oz, 4L,
+moving to 6L only if routing density needs it).  JLCPCB capability page (read 2026-12-10): multilayer 1 oz
+min track/space 0.09/0.09 mm, via 0.15 mm hole / 0.25 mm diameter (0.2 mm hole with < 0.45 mm diameter costs
+more), via-to-via 0.2 mm, pad hole-to-hole 0.45 mm.  The dielectric thicknesses below are still
+UNVERIFIED against the order form.
 """
 import json
 import sys
@@ -16,7 +18,7 @@ import pcbnew
 
 from common import BH, BW, FM, OX, OY, V
 
-CU_OUTER = 0.070   # 2 oz
+CU_OUTER = 0.035   # 1 oz
 CU_INNER = 0.035   # 1 oz
 PREPREG = 0.2104   # 7628
 CORE = 1.6 - 2 * CU_OUTER - 2 * CU_INNER - 2 * PREPREG - 0.0  # ~0.97 mm
@@ -113,9 +115,9 @@ def write_project(path: Path):
                     # JLCPCB, 4-layer, 2 oz outer copper (conservative; see README layout section)
                     "min_clearance": 0.2,
                     "min_track_width": 0.2,
-                    "min_via_diameter": 0.6,
+                    "min_via_diameter": 0.4,
                     "min_through_hole_diameter": 0.2,
-                    "min_via_annular_width": 0.15,
+                    "min_via_annular_width": 0.1,
                     "min_copper_edge_clearance": 0.3,
                     "min_hole_clearance": 0.25,
                     "min_hole_to_hole": 0.5,
@@ -127,7 +129,7 @@ def write_project(path: Path):
                     "min_text_thickness": 0.12,
                     "min_connection_width": 0.2,
                     "min_groove_width": 0.0,
-                    "min_via_diameter": 0.6,
+                    "min_via_diameter": 0.4,
                     "solder_mask_min_width": 0.1,
                     "solder_mask_to_copper_clearance": 0.0,
                 },
@@ -141,29 +143,29 @@ def write_project(path: Path):
                     "lib_footprint_mismatch": "ignore",
                     "footprint_symbol_mismatch": "ignore",
                 },
-                "via_dimensions": [{"diameter": 0.8, "drill": 0.4}],
+                "via_dimensions": [{"diameter": 0.4, "drill": 0.2}, {"diameter": 0.6, "drill": 0.3}],
                 "track_widths": [0.2, 0.3, 0.4, 0.6, 1.0, 2.0],
             }
         },
         "net_settings": {
             "classes": [
-                {"name": "Default", "clearance": 0.2, "track_width": 0.2, "via_diameter": 0.8, "via_drill": 0.4,
+                {"name": "Default", "clearance": 0.2, "track_width": 0.2, "via_diameter": 0.4, "via_drill": 0.2,
                  "diff_pair_width": 0.2, "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25,
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "wire_width": 6, "bus_width": 12,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"},
-                {"name": "Tank", "clearance": 0.2, "track_width": 2.0, "via_diameter": 0.8, "via_drill": 0.4,
+                {"name": "Tank", "clearance": 0.2, "track_width": 2.0, "via_diameter": 0.6, "via_drill": 0.3,
                  "diff_pair_width": 0.2, "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25,
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "wire_width": 6, "bus_width": 12,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"},
-                {"name": "Bus84", "clearance": 0.2, "track_width": 1.0, "via_diameter": 0.8, "via_drill": 0.4,
+                {"name": "Bus84", "clearance": 0.2, "track_width": 1.0, "via_diameter": 0.6, "via_drill": 0.3,
                  "diff_pair_width": 0.2, "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25,
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "wire_width": 6, "bus_width": 12,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"},
-                {"name": "Gate", "clearance": 0.2, "track_width": 0.4, "via_diameter": 0.8, "via_drill": 0.4,
+                {"name": "Gate", "clearance": 0.2, "track_width": 0.4, "via_diameter": 0.4, "via_drill": 0.2,
                  "diff_pair_width": 0.2, "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25,
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "wire_width": 6, "bus_width": 12,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"},
-                {"name": "Rail", "clearance": 0.2, "track_width": 0.4, "via_diameter": 0.8, "via_drill": 0.4,
+                {"name": "Rail", "clearance": 0.2, "track_width": 0.4, "via_diameter": 0.6, "via_drill": 0.3,
                  "diff_pair_width": 0.2, "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25,
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "wire_width": 6, "bus_width": 12,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"},

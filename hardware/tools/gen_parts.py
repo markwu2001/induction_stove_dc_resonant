@@ -354,6 +354,15 @@ P.append(
 )
 P.append(
     Part(
+        "Terminal_DG135T", "Degson", "DG135T-10.16-02P-14-00A(H)",
+        "2-pole 10.16 mm PCB screw terminal, 57 A / 750 V (LCSC C708738)",
+        "J", "FILE:Degson_DG135T_10p16_2P", lcsc="C708738",
+        pins=[("1", "pos"), ("2", "neg")],
+        todo="Input terminal for now (replaces XT90). 57 A rated; footprint + STEP from LCSC/EasyEDA C708738 (pad numbering: both legs of a pole share a number). Check wire entry direction against the chassis. Not verified against the Degson datasheet drawing.",
+    )
+)
+P.append(
+    Part(
         "FuseHolder_ATO", GEN, "ATO blade fuse holder (Littelfuse FLR 178.6165 footprint)",
         "PCB ATO blade fuse holder for 30 A fuse", "F",
         "Fuse:FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165", pins=[("1", "a"), ("2", "b")],

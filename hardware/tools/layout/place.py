@@ -112,7 +112,7 @@ def power_stage(p: Placer):
 def connectors(p: Placer):
     p.put("input.bolt_pos", 10.0, 12.0, 0)
     p.put("input.bolt_neg", 10.0, 32.0, 0)
-    p.put("input.xt90", 26.0, 61.0, 90, "origin")
+    p.put("input.conn.j", 25.0, 56.0, 0, "center")
     p.put("input.fuse", 24.0, 13.0, 0, "origin")
     p.put("i_in.shunt", 47.0, 14.0, 0)
     p.put("i_in.u", 47.0, 22.0, 0)
@@ -158,7 +158,7 @@ def satellites(p: Placer, board):
 
     # group anchor regions: where to start for parts that have no connection to a placed part
     region = {"mcu": (30, 92), "aux": (75, 80), "prot": (55, 108), "vs_cap": (120, 90), "vs_coil": (120, 100),
-              "vs_bus": (52, 30), "vs_sw_a": (66, 10), "vs_sw_b": (66, 38), "temps": (95, 112), "fans": (140, 85),
+              "vs_bus": (38, 36), "vs_sw_a": (66, 10), "vs_sw_b": (66, 38), "temps": (95, 112), "fans": (140, 85),
               "ct": (118, 25), "hall_a": (100, 12), "hall_b": (100, 40), "i_in": (47, 22), "input": (30, 30)}
 
     # explicit anchors for ICs / bulky parts that must exist before satellites are found
@@ -268,6 +268,8 @@ def main():
         board.Remove(t)
     for z in list(board.Zones()):
         board.Remove(z)
+    board.Save(pcb)                      # reload: avoids dangling python wrappers after Remove()
+    board = pcbnew.LoadBoard(pcb)
     p = Placer(board)
     for fp in board.GetFootprints():
         fp.SetOrientationDegrees(0)

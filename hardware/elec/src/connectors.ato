@@ -1,6 +1,7 @@
 """Input power connector, fuse and mechanical holes (design-review section 8).
 
-Input: Amass XT90PW-M on the board (input <= 17 A) with an M5 bolt pair in
+Input: screw terminal (Degson DG135T, 57 A) on the board for now; the Amass XT90PW-M
+module is kept as `InputConnector_XT90` (input <= 17 A) with an M5 bolt pair in
 parallel as an alternative (ring lugs to an XT90-S anti-spark pigtail).
 The primary 30 A fuse sits inline near the pack (review); the on-board ATO
 holder is a second, optional fuse position (bridge it with a solid link
@@ -11,9 +12,28 @@ import Electrical
 import ElectricPower
 
 from "parts/XT90PW_M/XT90PW_M.ato" import XT90PW_M
+from "parts/Terminal_DG135T/Terminal_DG135T.ato" import Terminal_DG135T
 from "parts/Stud_M5/Stud_M5.ato" import Stud_M5
 from "parts/FuseHolder_ATO/FuseHolder_ATO.ato" import FuseHolder_ATO
 from "parts/MountingHole_M3/MountingHole_M3.ato" import MountingHole_M3
+
+
+module InputConnector_Terminal:
+    """On-board input connector, option A (current): 2-pole 10.16 mm screw terminal, 57 A."""
+    pos = new Electrical
+    neg = new Electrical
+    j = new Terminal_DG135T
+    j.pos ~ pos
+    j.neg ~ neg
+
+
+module InputConnector_XT90:
+    """On-board input connector, option B (swap in `PowerInput.conn` to return to XT90)."""
+    pos = new Electrical
+    neg = new Electrical
+    j = new XT90PW_M
+    j.pos ~ pos
+    j.neg ~ neg
 
 
 module PowerInput:
@@ -21,15 +41,15 @@ module PowerInput:
     bat_fused = new Electrical       # after the fuse, before the input shunt
     gnd = new Electrical
 
-    xt90 = new XT90PW_M
+    conn = new InputConnector_Terminal     # or InputConnector_XT90
     bolt_pos = new Stud_M5
     bolt_neg = new Stud_M5
     fuse = new FuseHolder_ATO
 
     bat_raw = new Electrical
-    xt90.pos ~ bat_raw
+    conn.pos ~ bat_raw
     bolt_pos.t ~ bat_raw
-    xt90.neg ~ gnd
+    conn.neg ~ gnd
     bolt_neg.t ~ gnd
     bat_raw ~ fuse.a
     fuse.b ~ bat_fused

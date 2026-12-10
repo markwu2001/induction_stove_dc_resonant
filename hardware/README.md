@@ -30,7 +30,7 @@ hardware/
     mcu.ato                 McuModule (slot) -> McuStm32g474 (pin map in the file header)
     aux_power.ato           LM5164 84->12 V, TPS62933 12->5.2 V, 2x TLV75533 3.3 V
     fan_driver.ato          FanChannel (low-side PWM + tach conditioning), FanDriver (2 ch)
-    connectors.ato          PowerInput (XT90PW-M + M5 bolts + ATO fuse), MountingHoles
+    connectors.ato          PowerInput (Degson DG135T screw terminal [XT90 kept as swappable module] + M5 bolts + ATO fuse), MountingHoles
     common.ato              AntiAliasRC
   elec/layout/<build>/      KiCad PCB written by `ato build` (footprints + nets, unplaced)
   elec/bom/<build>_bom.csv  full BOM extracted from the PCB (tools/pcb_bom.py)
@@ -103,7 +103,7 @@ from gitlab.com/kicad, tag 9.0.9, cached in `tools/.cache/`).
 | `McuModule` -> `McuStm32g474` | `ana: McuIfAnalog`, `dig: McuIfDigital`, `power_3v3`, `power_3v3a` | STM32G474VBT6, 24 MHz HSE, BOOT0 pull-down, NRST cap, 10-pin Cortex SWD, 4-pin UART (LPUART1), LED, 33 ohm/470 pF ADC kick-back RCs, 100 ohm PWM series R | pin map in `mcu.ato` |
 | `AuxPower` | `hv` -> `p12v`, `p5v2`, `p3v3`, `p3v3a` | LM5164DDAT (10 ohm + 1 uF input RC), TPS62933DRLR, 2x TLV75533PDBVR | FB dividers asserted: 12.1 V, 5.2 V |
 | `FanDriver` | `p12v`, `logic`, `fan1/2_pwm`, `tach1/2` | 2x `FanChannel`: low-side N-MOSFET, flyback Schottky, tach pull-up 10k + 1k + 1 nF | |
-| `PowerInput` (connectors) | `bat_fused`, `gnd` | XT90PW-M + M5 bolt pair in parallel, ATO fuse holder | |
+| `PowerInput` (connectors) | `bat_fused`, `gnd` | Degson DG135T-10.16-02P screw terminal (57 A, LCSC C708738; `InputConnector_XT90` swap-in) + M5 bolt pair, ATO fuse holder | |
 
 **Swapping parts.** Every slot is a base module with ports; implementations use
 `module X from Slot`. To swap, retype in a variant, e.g. `InductionHeaterC0G` does
@@ -212,3 +212,26 @@ Full list with notes: `parts/PARTS.md`. Summary:
 Parts with MPN from the review and KiCad footprints: GRM32DC72A475KE01L,
 C3225C0G2J223J230AA, INA241A2IDDFR, OPA2365AIDR, LM5164DDAT, TPS62933DRLR,
 TLV75533PDBVR, STM32G474VBT6, XT90PW-M.
+
+
+## Update 2026-12-10: 1 oz stackup, via classes, terminal block, PA1005
+
+* **Stackup**: 4 layers, 1 oz on all layers (`setup_board.py`). JLCPCB capability page: multilayer 1 oz min
+  track/space 0.09/0.09 mm, so EPC's 0.15 mm pad gap is allowed. https://jlcpcb.com/capabilities/pcb-capabilities
+  (page does not split 4L/6L or outer/inner values; dielectrics still unverified against the order form).
+* **Vias**: power/bus/tank/rail 0.6 pad / 0.3 drill; signal/gate 0.4 pad / 0.2 drill (net classes + DRC minima).
+  JLCPCB min is 0.15 drill / 0.25 pad; 0.2 mm drills with pad < 0.45 mm cost extra; the 0.4/0.2 via has a 0.1 mm
+  annular ring (below the 0.15 mm absolute minimum JLCPCB lists for PTH pads, OK for vias per the via row, confirm in order review).
+  Via-in-pad needs filled-and-capped vias.
+* **Ampacity (IPC-2221, 20 K rise)**: 1 oz external: 17 A needs 9.8 mm on one layer or ~3.8 mm per layer on F+B;
+  20 A rms tank needs 12.3 mm single layer (~4.7 mm each on F+B at 10 A each); inner layers ~2.6x wider.
+  VBUS trunk, BAT_RAW, BAT_FUSED, SW bars are now F+B stitched (5.5 mm / 3.3 mm). **BAT_RAW at 3.3 mm F+B
+  carries ~8.5 A per layer at 20 K, not 17 A: widen or accept a higher rise before 17 A continuous.** The tank
+  (20 A rms) is still unrouted: hand-route it as wide pours on F+B (>= 5 mm each) with stitching vias.
+* **Input connector**: Degson DG135T-10.16-02P-14-00A(H), 2 pole, 10.16 mm, 57 A, LCSC C708738 (footprint + STEP
+  from EasyEDA, `parts_review_lcsc/C708738`; not checked against the Degson drawing). XT90 module retained.
+* **PA1005.100NL**: Pulse drawing (SPM2007_58): small pads 1.27 mm wide at 1.85 mm pitch, large 2.54 x 3.05 mm
+  pads; the earlier 2.54 mm "pitch" was the big-pad width. Primary 8-7, secondary 1-3, dots on 8 and 1. 3D model:
+  LCSC STEP (no official Pulse STEP found); leads align on the 1.85 mm pads. Not verifiable: row-to-row distance
+  (7.1 mm taken from the STEP) and the 1.27 vs 1.52 mm pad height difference.
+* **Layout/DRC**: default 201 unconnected, 6 clearance; c0g 194 unconnected, 4 clearance. Open: tank, many signals.

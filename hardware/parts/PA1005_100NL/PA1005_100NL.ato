@@ -8,7 +8,7 @@ import has_designator_prefix
 component PA1005_100NL:
     """1:100 current-sense transformer, 20 A
 
-    TODO: Pins from Pulse SPM2007_58 (02/19): primary 8-7, secondary 1-3 (dots on 8 and 1); pins 2,4,5,6 unused. 1:100, 20 A, 2 mH min, 0.75 mOhm primary, 5500 Vrms hipot. Pad layout transcribed by hand from a non-to-scale drawing: verify against the Pulse/LCSC footprint before ordering."""
+    TODO: Pins from Pulse SPM2007_58 (02/19): primary 8-7, secondary 1-3 (dots on 8 and 1); pins 2,4,5,6 unused. 1:100, 20 A, 2 mH min, 0.75 mOhm primary, 5500 Vrms hipot. Footprint = LCSC/EasyEDA C428625 (production-tested land pattern, pad pitch 1.85 mm) replacing my hand-drawn one; pin numbering 8/7 primary, 1/3 secondary assumed to match; verify against the Pulse drawing and polarity dots before ordering"""
     trait is_atomic_part<manufacturer="Pulse Electronics", partnumber="PA1005.100NL", footprint="LCSC_C428625_PA1005.kicad_mod", symbol="PA1005_100NL.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="NONE", manufacturer="Pulse Electronics", partno="PA1005.100NL">
     trait has_designator_prefix<prefix="T">

@@ -301,4 +301,11 @@
 		(options "")
 		(descr "atopile: part lib: C3225C0G2J223J230AA")
 	)
+	(lib
+		(name "Terminal_DG135T")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/../../../parts/Terminal_DG135T")
+		(options "")
+		(descr "atopile: part lib: Terminal_DG135T")
+	)
 )
