@@ -183,17 +183,17 @@ P.append(
 P.append(
     Part(
         "EPC2305", "EPC", "EPC2305", "150 V 2.2/3.0 mOhm eGaN FET, 3x5 mm QFN",
-        "Q", "CUSTOM:epc2305",
+        "Q", "FILE:EPC_D0606F_200V",
         pins=[("1", "G"), ("2", "S"), ("3", "D"), ("4", "S"), ("5", "D"), ("6", "S"), ("7", "D")],
         params=["max_drain_source_voltage: V", "max_drain_source_voltage = 150V"],
-        todo="Pinout and land pattern from EPC2305 datasheet v1.3 (19 Jun 2026): 7 pads, 1=G, 2/4/6=S, 3/5/7=D, NO Kelvin pad (Kelvin = via next to source pad 2). Mask/paste openings per the datasheet drawings, read off the drawings by hand: compare with EPC's Altium library / EPC90143 before ordering.",
+        todo="Pinout from EPC2305 datasheet v1.3: 7 pads, 1=G, 2/4/6=S, 3/5/7=D, NO Kelvin pad (Kelvin = via next to source pad 2). Footprint = EPC official KiCad library D0606F_200V (the footprint EPC's own EPC2305 symbol points to) + EPC D0606F STEP. NOTE: EPC copper strips are 0.70 mm wide at 0.85 mm pitch (0.15 mm gap), tighter than JLCPCB 2 oz outer (0.2 mm) allows: ask JLCPCB / use 1 oz outer under the GaN pair",
     )
 )
 P.append(
     Part(
         "STDRIVEG600", "STMicroelectronics", "STDRIVEG600",
         "600 V half-bridge gate driver for GaN, SO-16", "U",
-        "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+        "FILE:STDRIVEG600_SO16",
         pins=[
             ("1", "LIN"), ("2", "SD_OD"), ("3", "HIN"), ("4", "VCC"), ("5", "PVCC"),
             ("6", "NC1"), ("7", "SGND"), ("8", "NC2"), ("9", "PGND"), ("10", "LOFF"),
@@ -216,27 +216,27 @@ P.append(
 P.append(
     Part(
         "PA1005_100NL", "Pulse Electronics", "PA1005.100NL",
-        "1:100 current-sense transformer, 20 A", "T", "CUSTOM:pa1005",
+        "1:100 current-sense transformer, 20 A", "T", "FILE:LCSC_C428625_PA1005",
         pins=[("1", "S1"), ("2", "NC1"), ("3", "S2"), ("4", "NC2"), ("5", "NC3"), ("6", "NC4"), ("7", "P2"), ("8", "P1")],
         params=["max_current: A", "max_current = 20A"],
-        todo="Pins from Pulse SPM2007_58 (02/19): primary 8-7, secondary 1-3 (dots on 8 and 1); pins 2,4,5,6 unused. 1:100, 20 A, 2 mH min, 0.75 mOhm primary, 5500 Vrms hipot. Pad layout transcribed by hand from a non-to-scale drawing: verify against the Pulse/LCSC footprint before ordering.",
+        todo="Pins from Pulse SPM2007_58 (02/19): primary 8-7, secondary 1-3 (dots on 8 and 1); pins 2,4,5,6 unused. 1:100, 20 A, 2 mH min, 0.75 mOhm primary, 5500 Vrms hipot. Footprint = LCSC/EasyEDA C428625 (production-tested land pattern, pad pitch 1.85 mm) replacing my hand-drawn one; pin numbering 8/7 primary, 1/3 secondary assumed to match; verify against the Pulse drawing and polarity dots before ordering",
     )
 )
 P.append(
     Part(
         "INA241A2IDDFR", "Texas Instruments", "INA241A2IDDFR",
         "Current-sense amplifier, -5..110 V CM, gain 20, SOT-23-8", "U",
-        "Package_TO_SOT_SMD:SOT-23-8", lcsc="C5240853", sym="Amplifier_Current:INA241A2xDDF",
+        "FILE:INA241A2_SOT23THIN8", lcsc="C5240853", sym="Amplifier_Current:INA241A2xDDF",
         pins=[("8", "INP"), ("1", "INN"), ("6", "VS"), ("2", "GND"), ("4", "GND"), ("3", "REF2"), ("7", "REF1"), ("5", "OUT")],
     )
 )
 P.append(
     Part(
         "OPA2365AIDR", "Texas Instruments", "OPA2365AIDR",
-        "Dual 50 MHz RRIO op-amp, SOIC-8", "U", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        "Dual 50 MHz RRIO op-amp, SOIC-8", "U", "FILE:OPA2365_SOIC8",
         lcsc="C130011",
         pins=[("1", "OUTA"), ("2", "INA_N"), ("3", "INA_P"), ("4", "VN"), ("5", "INB_P"), ("6", "INB_N"), ("7", "OUTB"), ("8", "VP")],
-        todo="Standard dual op-amp SOIC-8 pinout assumed; confirm against TI datasheet.",
+        todo="Pinout verified against TI OPA2365 datasheet (D0008A). Footprint from the TI recommended land (fpgen: parts_review_footprints), STEP rotated 90 deg",
     )
 )
 P.append(
@@ -251,7 +251,7 @@ P.append(
 P.append(
     Part(
         "TPS62933DRLR", "Texas Instruments", "TPS62933DRLR",
-        "3.8-30 V 3 A synchronous buck, SOT-583", "U", "Package_TO_SOT_SMD:SOT-583-8",
+        "3.8-30 V 3 A synchronous buck, SOT-583", "U", "FILE:TPS62933_SOT5X3",
         lcsc="C3200405", sym="Regulator_Switching:TPS62933",
         pins=[("1", "RT"), ("2", "EN"), ("3", "VIN"), ("4", "GND"), ("5", "SW"), ("6", "BST"), ("7", "SS"), ("8", "FB")],
     )
@@ -259,7 +259,7 @@ P.append(
 P.append(
     Part(
         "TLV75533PDBVR", "Texas Instruments", "TLV75533PDBVR",
-        "3.3 V 500 mA LDO, SOT-23-5", "U", "Package_TO_SOT_SMD:SOT-23-5",
+        "3.3 V 500 mA LDO, SOT-23-5", "U", "FILE:TLV75533_SOT23_5",
         lcsc="C404027", sym="Regulator_Linear:TLV75533PDBV",
         pins=[("1", "IN"), ("2", "GND"), ("3", "EN"), ("4", "NC"), ("5", "OUT")],
     )
@@ -279,7 +279,7 @@ P.append(
     Part(
         "STM32G474VBT6", "STMicroelectronics", "STM32G474VBT6",
         "Cortex-M4F 170 MHz MCU with HRTIM, 5x ADC, 7x COMP, LQFP-100", "U",
-        "Package_QFP:LQFP-100_14x14mm_P0.5mm", sym="MCU_ST_STM32G4:STM32G474VBTx",
+        "FILE:STM32G474VBT6_LQFP100", sym="MCU_ST_STM32G4:STM32G474VBTx",
         pins=[tuple(x.split(":")) for x in stm_pins.split()],
         todo="Pin numbers from KiCad symbol STM32G474VBTx, cross-checked with ST STM32_open_pin_data STM32G474V(B-C-E)Tx.xml.",
     )
@@ -654,6 +654,10 @@ def main():
         if p.fp.startswith("CUSTOM:"):
             fp_name, gen = CUSTOM[p.fp.split(":")[1]]
             fp_txt = gen(fp_name)
+        elif p.fp.startswith("FILE:"):
+            # curated, manufacturer-sourced footprint committed in hardware/parts_footprints/
+            fp_name = p.fp[5:]
+            fp_txt = (HW / "parts_footprints" / f"{fp_name}.kicad_mod").read_text()
         else:
             lib, fp_name = p.fp.split(":")
             fp_txt = fetch(FP_URL.format(tag=KICAD_TAG, lib=lib, name=fp_name), CACHE / "fp" / lib / f"{fp_name}.kicad_mod")

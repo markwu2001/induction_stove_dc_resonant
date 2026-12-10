@@ -9,7 +9,7 @@ component OPA2365AIDR:
     """Dual 50 MHz RRIO op-amp, SOIC-8
 
     TODO: Standard dual op-amp SOIC-8 pinout assumed; confirm against TI datasheet."""
-    trait is_atomic_part<manufacturer="Texas Instruments", partnumber="OPA2365AIDR", footprint="SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod", symbol="OPA2365AIDR.kicad_sym">
+    trait is_atomic_part<manufacturer="Texas Instruments", partnumber="OPA2365AIDR", footprint="OPA2365_SOIC8.kicad_mod", symbol="OPA2365AIDR.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C130011", manufacturer="Texas Instruments", partno="OPA2365AIDR">
     trait has_designator_prefix<prefix="U">
 

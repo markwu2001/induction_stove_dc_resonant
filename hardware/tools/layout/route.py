@@ -276,7 +276,9 @@ def rule_areas(board):
         z.SetDoNotAllowVias(False)
         z.SetDoNotAllowPads(False)
         z.SetDoNotAllowFootprints(False)
-        z.SetDoNotAllowCopperPour(False)
+        for fn in ("SetDoNotAllowZoneFills", "SetDoNotAllowCopperPour"):   # name differs between KiCad builds
+            if hasattr(z, fn):
+                getattr(z, fn)(False)
         z.SetZoneName(name)
         z.SetLayerSet(pcbnew.LSET.AllCuMask())
         ol = z.Outline()

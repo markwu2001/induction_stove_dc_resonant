@@ -9,7 +9,7 @@ component EPC2305:
     """150 V 2.2/3.0 mOhm eGaN FET, 3x5 mm QFN
 
     TODO: Pinout and land pattern from EPC2305 datasheet v1.3 (19 Jun 2026): 7 pads, 1=G, 2/4/6=S, 3/5/7=D, NO Kelvin pad (Kelvin = via next to source pad 2). Mask/paste openings per the datasheet drawings, read off the drawings by hand: compare with EPC's Altium library / EPC90143 before ordering."""
-    trait is_atomic_part<manufacturer="EPC", partnumber="EPC2305", footprint="EPC2305_QFN_3x5mm.kicad_mod", symbol="EPC2305.kicad_sym">
+    trait is_atomic_part<manufacturer="EPC", partnumber="EPC2305", footprint="EPC_D0606F_200V.kicad_mod", symbol="EPC2305.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="NONE", manufacturer="EPC", partno="EPC2305">
     trait has_designator_prefix<prefix="Q">
 

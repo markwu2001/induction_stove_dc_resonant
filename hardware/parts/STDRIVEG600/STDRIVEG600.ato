@@ -9,7 +9,7 @@ component STDRIVEG600:
     """600 V half-bridge gate driver for GaN, SO-16
 
     TODO: Pinout verified against DS13548 Rev 1 (June 2021) Table 1, SO-16. SD_OD is active LOW and is also an open-drain over-temperature output (10 ohm, ~40 mA sink). VCC and PVCC are separate pins (tie both to 5.2 V). Internal bootstrap diode (140 ohm)."""
-    trait is_atomic_part<manufacturer="STMicroelectronics", partnumber="STDRIVEG600", footprint="SOIC-16_3.9x9.9mm_P1.27mm.kicad_mod", symbol="STDRIVEG600.kicad_sym">
+    trait is_atomic_part<manufacturer="STMicroelectronics", partnumber="STDRIVEG600", footprint="STDRIVEG600_SO16.kicad_mod", symbol="STDRIVEG600.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="NONE", manufacturer="STMicroelectronics", partno="STDRIVEG600">
     trait has_designator_prefix<prefix="U">
 

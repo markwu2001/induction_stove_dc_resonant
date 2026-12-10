@@ -7,7 +7,7 @@ import has_designator_prefix
 
 component TLV75533PDBVR:
     """3.3 V 500 mA LDO, SOT-23-5"""
-    trait is_atomic_part<manufacturer="Texas Instruments", partnumber="TLV75533PDBVR", footprint="SOT-23-5.kicad_mod", symbol="TLV75533PDBVR.kicad_sym">
+    trait is_atomic_part<manufacturer="Texas Instruments", partnumber="TLV75533PDBVR", footprint="TLV75533_SOT23_5.kicad_mod", symbol="TLV75533PDBVR.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C404027", manufacturer="Texas Instruments", partno="TLV75533PDBVR">
     trait has_designator_prefix<prefix="U">
 

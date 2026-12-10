@@ -9,7 +9,7 @@ component STM32G474VBT6:
     """Cortex-M4F 170 MHz MCU with HRTIM, 5x ADC, 7x COMP, LQFP-100
 
     TODO: Pin numbers from KiCad symbol STM32G474VBTx, cross-checked with ST STM32_open_pin_data STM32G474V(B-C-E)Tx.xml."""
-    trait is_atomic_part<manufacturer="STMicroelectronics", partnumber="STM32G474VBT6", footprint="LQFP-100_14x14mm_P0.5mm.kicad_mod", symbol="STM32G474VBT6.kicad_sym">
+    trait is_atomic_part<manufacturer="STMicroelectronics", partnumber="STM32G474VBT6", footprint="STM32G474VBT6_LQFP100.kicad_mod", symbol="STM32G474VBT6.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="NONE", manufacturer="STMicroelectronics", partno="STM32G474VBT6">
     trait has_designator_prefix<prefix="U">
 

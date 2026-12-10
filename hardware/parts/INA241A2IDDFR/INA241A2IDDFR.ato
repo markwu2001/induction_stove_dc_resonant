@@ -7,7 +7,7 @@ import has_designator_prefix
 
 component INA241A2IDDFR:
     """Current-sense amplifier, -5..110 V CM, gain 20, SOT-23-8"""
-    trait is_atomic_part<manufacturer="Texas Instruments", partnumber="INA241A2IDDFR", footprint="SOT-23-8.kicad_mod", symbol="INA241A2IDDFR.kicad_sym">
+    trait is_atomic_part<manufacturer="Texas Instruments", partnumber="INA241A2IDDFR", footprint="INA241A2_SOT23THIN8.kicad_mod", symbol="INA241A2IDDFR.kicad_sym">
     trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C5240853", manufacturer="Texas Instruments", partno="INA241A2IDDFR">
     trait has_designator_prefix<prefix="U">
 

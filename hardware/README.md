@@ -140,9 +140,10 @@ gets a 1 kOhm series resistor from the shared `DRV_EN` net.
 Still **not verified** (datasheet unavailable, drawing not to scale, or unbranded part):
 
 1. XT90PW-M + / - pad assignment (the datasheet drawing shows no polarity).
-2. PA1005.100NL pad geometry (hand-transcribed from a drawing that is not to scale).
-3. EPC2305 solder-mask / paste openings (approximate; compare with EPC90143 / EPC's library
-   before ordering).
+2. PA1005.100NL: now the LCSC C428625 footprint; confirm pin numbering and polarity dots against the Pulse drawing.
+3. EPC2305: footprint is now EPC's official D0606F_200V. Its copper strips are 0.70 mm wide at 0.85 mm pitch
+   (0.15 mm gap): check JLCPCB can make that on 2 oz outer copper (KiCad reports 'padstack' warnings for EPC's
+   negative-mask-margin trick; mask/paste openings are drawn as graphics in the footprint).
 4. ACS37030 LZ drawing is marked "preliminary / reference only".
 5. Film cap body size and pitch (unbranded part), 220 uF bulk cap MPN, 68 uH buck inductor
    MPN (Isat > 1.8 A, SRN6045 footprint assumed), crystal load caps.
@@ -151,6 +152,13 @@ Still **not verified** (datasheet unavailable, drawing not to scale, or unbrande
    guesses, not checked against JLCPCB's current capability page).
 7. COMP->HRTIM FLT/EEV internal mapping (RM0440) still unverified.
 8. Optional KEMET KC-LINK cap-bank variant and REDCUBE terminals are not drawn.
+
+## Footprint sources
+
+Priority used: manufacturer-recommended > LCSC/EasyEDA > `tools/gen_parts.py` generator > KiCad stock. Curated files
+are in `parts_footprints/` (copied into `parts/` by `gen_parts.py`; atopile needs the internal footprint name to equal
+the file name); 3D models in `parts_models/` and `parts_review_datasheets/step/`. `parts_review_*` hold the
+datasheets, LCSC fetches and fpgen comparison reports (review only).
 
 ## Layout status (KiCad 9, `elec/layout/{default,c0g}`)
 
@@ -187,10 +195,10 @@ Full list with notes: `parts/PARTS.md`. Summary:
 
 | Part | MPN status | Footprint status |
 |---|---|---|
-| EPC2305 | from review | drawn from datasheet; mask/paste approximate |
-| STDRIVEG600 | from review | SOIC-16, pinout verified |
+| EPC2305 | from review | **EPC official** D0606F_200V (+ D0606F STEP); copper gap 0.15 mm < JLCPCB 2 oz limit, ask JLCPCB |
+| STDRIVEG600 | from review | ST land (DS13548 Fig. 17) via fpgen, STEP from LCSC C3655710 |
 | ACS37030LLZATR-040B3 (LCSC C22406095) | from review | drawn from preliminary drawing |
-| PA1005.100NL CT | from review | drawn from a not-to-scale drawing |
+| PA1005.100NL CT | from review | LCSC C428625 footprint (replaces my hand-drawn one; pitch differs: 1.85 vs 2.54 mm) - verify vs Pulse drawing |
 | MKPH 0.22 uF / 1200 V film | generic (review: unbranded) | generated multi-pitch 22.5/27.5 mm, body size TBD |
 | Bulk 220 uF / 100 V electrolytic | **TBD** (review) | CP_Radial_D12.5mm_P5.00mm, confirm can size |
 | 74LVC1G74 / 1G32 / 1G08 | class only, suffix TBD | VSSOP-8 / SOT-23-5 (KiCad) |
