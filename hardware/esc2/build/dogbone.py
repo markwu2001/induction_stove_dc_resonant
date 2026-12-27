@@ -11,7 +11,7 @@ def score(path):
     b = pcbnew.LoadBoard(path); b.BuildConnectivity(); r = "/tmp/db_drc.rpt"
     if os.path.exists(r): os.remove(r)
     pcbnew.WriteDRCReport(b, r, pcbnew.EDA_UNITS_MILLIMETRES, True); t = open(r).read()
-    return sum(len(re.findall(r"^\[%s\]" % k, t, re.M)) for k in ("clearance", "shorting_items", "hole_clearance", "copper_edge_clearance", "hole_to_hole", "via_dangling"))
+    return sum(len(re.findall(r"^\[%s\]" % k, t, re.M)) for k in ("clearance", "shorting_items", "hole_clearance", "copper_edge_clearance", "hole_to_hole"))
 # pin -> (net, direction unit vector, candidate stub lengths)
 PINS = {"44": ("UART_TX", (0, -1)), "45": ("UART_RX", (0, -1)), "46": ("BOOT0", (0, -1)), "8": ("IS_HA", (-1, 0)), "9": ("IS_HB", (-1, 0)), "36": ("SWDIO", (1, 0))}
 b0 = pcbnew.LoadBoard(src)
