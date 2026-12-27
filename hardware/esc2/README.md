@@ -67,13 +67,21 @@ kicad-cli 7 has no `pcb drc`, so DRC runs through `pcbnew.WriteDRCReport`. Uncon
 | Check | Result |
 |---|---|
 | Schematic vs PCB netlist (`verify_netlist.py`) | 70 nets, 0 mismatches |
-| Placement-only DRC | 0 clearance errors; 3 courtyard overlaps, 2 silk-to-edge nits |
-| Routed board (`out/esc2_routed.kicad_pcb`, Freerouting 2.1.0 plus pours, 4 passes) | **14 connections still open**, 0 clearance errors, 3 dangling stubs |
+| Routed board (`out/esc2_routed.kicad_pcb`) | **8 connections open**, 0 clearance errors, 3 dangling stubs/vias, 3 courtyard overlaps, 2 silk-to-edge nits |
+| Power pours (VBUS, VD_Hx, SW_x, SRC_Lx, X_A, TANK_x, F.Cu and inner) | all joined, no pour-to-pour opens in DRC |
 | Board | 126 x 86 mm, 4 layers, 1 oz |
 
-Open items: U5 (STM32) fan-out for BOOT0, IS_HA, IS_HB, UART_RX/TX, SWDIO and the exposed pad ground via, plus a few power-pour splits (SW_A, SW_B, VBUS, VD_HA, X_A zone islands) caused by router tracks cutting inner pours. These need hand routing in KiCad.
+Open connections (all around the STM32 U5 or its headers):
+- BOOT0: U5 pin 46 to R_BT0 and J5
+- U5 exposed pad (pin 49) GND via
+- IS_HA (pin 8) and IS_HB (pin 9) from the Hall-sensor filters
+- SWDIO (pin 36) to J3
+- UART_RX (pin 45) and UART_TX (pin 44) to J4
 
-First-pass commit before these routing passes: `339f6ce` (22 open, 1 clearance error).
+What blocks them: long B.Cu, L2 and L3 tracks of other nets (HIN_A, LIN_A, I_COIL, BTN) run straight under the MCU, so no escape via fits next to those pins (`build/dogbone.py` tried 35 spots per pin and found none). Closing them needs those tracks moved first, which is hand work in KiCad.
+
+History: first-pass commit `339f6ce` (22 open, 1 clearance error), `fb16450` (14 open).
+Hand-fix tools: `build/fix.py` (transactional fixes, kept only if DRC does not get worse), `build/cutters.py` (lists tracks cutting pours), `build/snap.py`, `build/dogbone.py`.
 
 Footprint checks: ACS37030 LZ pads match the datasheet drawing (1.27 mm pitch, 2.54 mm IP pad spacing, 6.0 mm lead span). STDRIVEG600 uses the stock SOIC-16 land and PA1005 the LCSC footprint, which the parts branch compared with ST and Pulse drawings.
 
