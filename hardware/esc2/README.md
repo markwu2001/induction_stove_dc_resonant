@@ -68,9 +68,15 @@ kicad-cli 7 has no `pcb drc`, so DRC runs through `pcbnew.WriteDRCReport`. Uncon
 |---|---|
 | Schematic vs PCB netlist (`verify_netlist.py`) | 70 nets, 0 mismatches |
 | Placement-only DRC | 0 clearance errors; 3 courtyard overlaps, 2 silk-to-edge nits |
-| Routed board (`out/esc2_routed.kicad_pcb`, Freerouting 2.1.0 + hand-set power pours) | **22 connections still open** (all signal nets at the STM32 U5 fan-out plus SWD/UART/LED headers, a few VBUS/SW_x zener/aux tab pads), **1 clearance error** (DRV_EN track vs U5 3V3A pad), a few dangling stubs |
+| Routed board (`out/esc2_routed.kicad_pcb`, Freerouting 2.1.0 plus pours, 4 passes) | **14 connections still open**, 0 clearance errors, 3 dangling stubs |
 | Board | 126 x 86 mm, 4 layers, 1 oz |
 
-This is not a finished board. The open items are the dense 0.5 mm-pitch fan-out of U5; they need either hand routing or a slightly larger MCU keep-out. Power stage, tank and sensing copper is routed and DRC-clean at the JLC-style rules in `build/proj.py`.
+Open items: U5 (STM32) fan-out for BOOT0, IS_HA, IS_HB, UART_RX/TX, SWDIO and the exposed pad ground via, plus a few power-pour splits (SW_A, SW_B, VBUS, VD_HA, X_A zone islands) caused by router tracks cutting inner pours. These need hand routing in KiCad.
 
-Images and schematic PDFs are in `out/img/`. Rebuild: `python3 build/design.py; python3 build/gen_sch.py; /usr/bin/python3 build/gen_pcb.py; /usr/bin/python3 build/route.py; /usr/bin/python3 build/snap.py ...`.
+First-pass commit before these routing passes: `339f6ce` (22 open, 1 clearance error).
+
+Footprint checks: ACS37030 LZ pads match the datasheet drawing (1.27 mm pitch, 2.54 mm IP pad spacing, 6.0 mm lead span). STDRIVEG600 uses the stock SOIC-16 land and PA1005 the LCSC footprint, which the parts branch compared with ST and Pulse drawings.
+
+Size: set by the four 0.47 uF/630 V film caps (about 1,600 mm2) and the 6 mm Hall current corridors. A re-place toward about 110x75 mm is possible but not attempted.
+
+Images and schematic PDFs are in `out/img/`.

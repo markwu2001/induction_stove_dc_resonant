@@ -13,7 +13,15 @@ ap.add_argument("--dst", default=os.path.join(HERE, "..", "out", "esc2_routed.ki
 a = ap.parse_args()
 b = pcbnew.LoadBoard(a.src)
 dsn = "/tmp/esc2_route.dsn"; ses = a.ses or "/tmp/esc2_route.ses"
-pcbnew.ExportSpecctraDSN(b, dsn)
+# routing copy: keep signal tracks/vias out of the inner power pours (they would cut the pours)
+rb = pcbnew.LoadBoard(a.src)
+for z in list(rb.Zones()):
+    if z.GetLayer() == pcbnew.In2_Cu and z.GetNetname() not in ("GND", ""):
+        k = z.Duplicate()
+        k.SetIsRuleArea(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True)
+        k.SetDoNotAllowCopperPour(False); k.SetDoNotAllowPads(False); k.SetDoNotAllowFootprints(False)
+        k.SetNetCode(0); rb.Add(k)
+pcbnew.ExportSpecctraDSN(rb, dsn)
 if not a.ses:
     if os.path.exists(ses): os.remove(ses)
     subprocess.run(["java", "-jar", a.jar, "-de", dsn, "-do", ses, "-mp", str(a.passes), "-oit", str(a.oit), "--gui.enabled=false", "--router.optimizer.enabled=false", "--router.job_timeout=00:%02d:00" % a.minutes],
