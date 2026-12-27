@@ -1,0 +1,5 @@
+(version 1)
+# GaN FET pads: EPC2305 land pattern has 0.16 mm gate-to-source gaps, below the HV net-class clearance.
+(rule "EPC2305 intra-footprint pads"
+  (constraint clearance (min 0.15mm))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
